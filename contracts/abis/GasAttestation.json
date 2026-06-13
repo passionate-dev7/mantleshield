@@ -1,0 +1,514 @@
+[
+  {
+    "type": "function",
+    "name": "MANTLE_NONZERO_BYTE_COST",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MANTLE_ZERO_BYTE_COST",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MNT_DECIMALS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "attest",
+    "inputs": [
+      {
+        "name": "contractHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "suggestion",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "ruleId",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "originalGas",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "optimizedGas",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "savedBytes",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "daLayers",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "gasPrice",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "originalTxHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "optimizedTxHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "recordId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "auditGasRecords",
+    "inputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "eigenDAWeightedSaving",
+    "inputs": [
+      {
+        "name": "recordId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "estimateCalldataSavings",
+    "inputs": [
+      {
+        "name": "savedNonZeroBytes",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "savedZeroBytes",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "currentGasPrice",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "estimatedSavedMNT",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "gasSaved",
+    "inputs": [
+      {
+        "name": "recordId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getAuditGasRecords",
+    "inputs": [
+      {
+        "name": "auditBatchId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getRecord",
+    "inputs": [
+      {
+        "name": "recordId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct GasAttestation.GasRecord",
+        "components": [
+          {
+            "name": "contractHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "suggestion",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "originalGas",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "optimizedGas",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "savedBytes",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "savedMNT",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "mntPer1000Calls",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "daLayers",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "gasPrice",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "timestamp",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "benchmarker",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "originalTxHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "optimizedTxHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "ruleId",
+            "type": "string",
+            "internalType": "string"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "linkToAudit",
+    "inputs": [
+      {
+        "name": "auditBatchId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "recordIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "recordCount",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "records",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "contractHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "suggestion",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "originalGas",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "optimizedGas",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "savedBytes",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "savedMNT",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mntPer1000Calls",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "daLayers",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "gasPrice",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "timestamp",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "benchmarker",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "originalTxHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "optimizedTxHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "ruleId",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "totalSavedMNT",
+    "inputs": [
+      {
+        "name": "auditBatchId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "total",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "event",
+    "name": "AuditLinked",
+    "inputs": [
+      {
+        "name": "auditBatchId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "recordIds",
+        "type": "uint256[]",
+        "indexed": false,
+        "internalType": "uint256[]"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "GasBenchmarked",
+    "inputs": [
+      {
+        "name": "recordId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "contractHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "ruleId",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "originalGas",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "optimizedGas",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "savedMNT",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "daLayers",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "benchmarker",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  }
+]

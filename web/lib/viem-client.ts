@@ -2,7 +2,7 @@
 // All getLogs calls must be bounded. Use DEPLOY_BLOCK_NUMBER as fromBlock.
 // Receipt waits use retryTransactionReceipt which tolerates RPC indexer lag.
 
-import { createPublicClient, http, type PublicClient, type GetLogsReturnType } from 'viem';
+import { createPublicClient, http, type PublicClient } from 'viem';
 import { mantleSepolia } from './chains';
 
 // Earliest block to scan from — set to contract deploy block to avoid scanning genesis.

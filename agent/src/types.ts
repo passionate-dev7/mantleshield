@@ -15,6 +15,8 @@ export interface Finding {
   suggestion: string;             // how to fix
   mantleSpecific: boolean;        // true if Mantle/EigenDA-specific rule
   ruleId?: string;                // gas rule ID e.g. "G-03" or "DA-01"
+  estimatedSavedBytes?: number;   // calldata/DA bytes saved, from the rule detector
+  estimatedDaLayers?: number;     // EigenDA batch layers impacted (1-4), from the rule detector
   pocGenerated?: boolean;
   pocFile?: string;               // filename of generated PoC test
   pocHash?: `0x${string}`;        // keccak256 of PoC file content

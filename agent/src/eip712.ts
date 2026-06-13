@@ -8,9 +8,17 @@
  * Domain: matches AuditAttestation.sol DOMAIN_TYPEHASH exactly.
  * Finding typehash: matches FINDING_TYPEHASH in AuditAttestation.sol.
  */
-import { keccak256, encodeAbiParameters, parseAbiParameters, toHex } from 'viem';
-import { getAgentAccount, getWalletClient, mantleSepolia } from './chain.js';
-import type { Finding, EIP712Domain, SignedFindingInput } from './types.js';
+import { keccak256, encodePacked, toBytes, toHex } from 'viem';
+import { getAgentAccount, getWalletClient } from './chain.js';
+import type { Finding, SignedFindingInput } from './types.js';
+
+// ---------------------------------------------------------------------------
+// EIP-712 domain name — MUST match the contract's DOMAIN_SEPARATOR, which uses
+// keccak256("MantleShield"). The struct primaryType MUST match the contract's
+// AUDIT_TYPEHASH name "AuditAttestation". A mismatch makes every on-chain
+// verification revert with "Invalid agent signature".
+// ---------------------------------------------------------------------------
+const DOMAIN_NAME = 'MantleShield';
 
 // ---------------------------------------------------------------------------
 // Severity mapping: Finding severity string -> uint8 constant
@@ -43,45 +51,71 @@ function getAttestationAddress(): `0x${string}` {
 }
 
 /**
- * Sign an audit-level digest (targetHash, agentId, riskScore, pocRoot, nonce).
- * Used in AuditAttestation.attest() and attestDirect().
+ * Sign the full audit struct. Binds every consequential field plus the submitting
+ * auditor, exactly matching AuditAttestation.AUDIT_TYPEHASH:
+ *   AuditAttestation(bytes32 targetHash,bytes32 findingsURIHash,bytes32 pocRoot,
+ *                    bytes32 gasAttestationId,uint8 riskScore,uint256 agentId,
+ *                    uint256 stakedRep,uint256 nonce,address auditor)
+ *
+ * The contract hashes findingsURI on-chain (keccak256(bytes(findingsURI))), so we
+ * pass the precomputed hash here as a bytes32 field. `auditor` MUST be the wallet
+ * that submits the tx (the agent hot wallet), because the contract enforces
+ * msg.sender == agentWallet and recovers over msg.sender.
  */
 export async function signAuditDigest(
   targetHash: `0x${string}`,
-  agentId: bigint,
-  riskScore: number,
+  findingsURI: string,
   pocRoot: `0x${string}`,
+  gasAttestationId: `0x${string}`,
+  riskScore: number,
+  agentId: bigint,
+  stakedRep: bigint,
   nonce: bigint,
+  auditor: `0x${string}`,
 ): Promise<`0x${string}`> {
   const walletClient = getWalletClient();
+  const account = getAgentAccount();
 
   const domain = {
-    name: 'AuditAttestation',
+    name: DOMAIN_NAME,
     version: '1',
     chainId: getChainId(),
     verifyingContract: getAttestationAddress(),
   } as const;
 
   const types = {
-    Audit: [
+    AuditAttestation: [
       { name: 'targetHash', type: 'bytes32' },
-      { name: 'agentId', type: 'uint256' },
-      { name: 'riskScore', type: 'uint8' },
+      { name: 'findingsURIHash', type: 'bytes32' },
       { name: 'pocRoot', type: 'bytes32' },
+      { name: 'gasAttestationId', type: 'bytes32' },
+      { name: 'riskScore', type: 'uint8' },
+      { name: 'agentId', type: 'uint256' },
+      { name: 'stakedRep', type: 'uint256' },
       { name: 'nonce', type: 'uint256' },
+      { name: 'auditor', type: 'address' },
     ],
   } as const;
 
   const message = {
     targetHash,
-    agentId,
-    riskScore,
+    findingsURIHash: keccak256(toBytes(findingsURI)),
     pocRoot,
+    gasAttestationId,
+    riskScore,
+    agentId,
+    stakedRep,
     nonce,
+    auditor,
   } as const;
 
-  const account = getAgentAccount();
-  return walletClient.signTypedData({ account, domain, types, primaryType: 'Audit', message });
+  return walletClient.signTypedData({
+    account,
+    domain,
+    types,
+    primaryType: 'AuditAttestation',
+    message,
+  });
 }
 
 /**
@@ -101,7 +135,7 @@ export async function signFinding(
   const findingIdHash = keccak256(toHex(finding.id, { size: 32 }));
 
   const domain = {
-    name: 'AuditAttestation',
+    name: DOMAIN_NAME,
     version: '1',
     chainId: getChainId(),
     verifyingContract: getAttestationAddress(),
@@ -169,16 +203,17 @@ export async function signAllFindings(
 }
 
 /**
- * Compute commit hash for commit-reveal: keccak256(targetHash, pocRoot, nonce).
+ * Compute the commit hash for commit-reveal. MUST match the contract's
+ * keccak256(abi.encodePacked(targetHash, pocRoot, nonce)) — note encodePacked,
+ * not encode. Using abi.encode here would produce a commitment that never matches
+ * the on-chain expectedCommitment, so attest() would always revert.
  */
 export function computeCommitment(
   targetHash: `0x${string}`,
   pocRoot: `0x${string}`,
   nonce: bigint,
 ): `0x${string}` {
-  const encoded = encodeAbiParameters(
-    parseAbiParameters('bytes32 targetHash, bytes32 pocRoot, uint256 nonce'),
-    [targetHash, pocRoot, nonce],
+  return keccak256(
+    encodePacked(['bytes32', 'bytes32', 'uint256'], [targetHash, pocRoot, nonce]),
   );
-  return keccak256(encoded);
 }

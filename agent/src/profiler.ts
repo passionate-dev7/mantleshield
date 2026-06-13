@@ -14,10 +14,9 @@ import { execSync } from 'child_process';
 import { promises as fs } from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { keccak256, toHex } from 'viem';
 import { encodeFunctionData } from 'viem';
 import type { Finding, GasBenchmarkResult } from './types.js';
-import { getPublicClient, getWalletClient, getMantleGasPrice } from './chain.js';
+import { getPublicClient, getWalletClient, getMantleGasPrice, waitForReceiptWithRetry } from './chain.js';
 import { generateBenchmarkContracts } from './llm.js';
 import GasAttestationABI from '../../contracts/abis/GasAttestation.json' with { type: 'json' };
 
@@ -76,38 +75,6 @@ async function deployWithForge(
 }
 
 // ---------------------------------------------------------------------------
-// Call benchmark() and measure gasUsed from actual tx receipt
-// ---------------------------------------------------------------------------
-
-async function measureGasUsed(contractAddress: `0x${string}`): Promise<bigint> {
-  const walletClient = getWalletClient();
-  const publicClient = getPublicClient();
-
-  // Encode benchmark() call (no args)
-  const data = encodeFunctionData({
-    abi: [{ name: 'benchmark', type: 'function', inputs: [], outputs: [], stateMutability: 'nonpayable' }],
-    functionName: 'benchmark',
-    args: [],
-  });
-
-  const txHash = await walletClient.sendTransaction({
-    to: contractAddress,
-    data,
-  });
-
-  const receipt = await publicClient.waitForTransactionReceipt({
-    hash: txHash,
-    timeout: 120_000,
-  });
-
-  if (receipt.status !== 'success') {
-    throw new Error(`benchmark() tx reverted for ${contractAddress}`);
-  }
-
-  return receipt.gasUsed;
-}
-
-// ---------------------------------------------------------------------------
 // Anchor result in GasAttestation.sol
 // ---------------------------------------------------------------------------
 
@@ -129,7 +96,6 @@ async function anchorGasRecord(
   }
 
   const walletClient = getWalletClient();
-  const publicClient = getPublicClient();
 
   const txHash = await walletClient.writeContract({
     address: attestationAddr,
@@ -149,7 +115,7 @@ async function anchorGasRecord(
     ],
   });
 
-  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 120_000 });
+  const receipt = await waitForReceiptWithRetry(txHash);
   if (receipt.status !== 'success') {
     throw new Error(`GasAttestation.attest() reverted: ${txHash}`);
   }
@@ -228,12 +194,12 @@ export async function profileGas(
       });
 
       const origTxHash = await walletClient.sendTransaction({ to: originalAddr, data });
-      const origReceipt = await publicClient.waitForTransactionReceipt({ hash: origTxHash, timeout: 120_000 });
+      const origReceipt = await waitForReceiptWithRetry(origTxHash);
       if (origReceipt.status !== 'success') throw new Error('Original benchmark tx reverted');
 
       console.log('[profiler] Measuring gas: optimized...');
       const optTxHash = await walletClient.sendTransaction({ to: optimizedAddr, data });
-      const optReceipt = await publicClient.waitForTransactionReceipt({ hash: optTxHash, timeout: 120_000 });
+      const optReceipt = await waitForReceiptWithRetry(optTxHash);
       if (optReceipt.status !== 'success') throw new Error('Optimized benchmark tx reverted');
 
       const originalGas = origReceipt.gasUsed;
@@ -244,9 +210,13 @@ export async function profileGas(
       const savedMNT = gasDelta * gasPrice;
       const mntPer1000Calls = savedMNT * 1000n;
 
-      // EigenDA calldata savings: approximated from rule metadata
-      const savedBytes = finding.id ? (finding.snippet.length < 50 ? 32 : 64) : 32;
-      const daLayers = 1;
+      // EigenDA calldata savings: taken from the rule detector's deterministic byte
+      // count (the same value surfaced in the report), not a snippet-length guess.
+      // daLayers is mapped from the rule's DA classification (DA-01/DA-02 span two
+      // EigenDA batch layers; everything else is single-layer).
+      const savedBytes = finding.estimatedSavedBytes ?? 0;
+      const daLayers = finding.estimatedDaLayers
+        ?? (finding.ruleId === 'DA-01' || finding.ruleId === 'DA-02' ? 2 : 1);
 
       // Anchor in GasAttestation.sol
       let recordId = 0n;

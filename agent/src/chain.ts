@@ -94,3 +94,61 @@ export async function getMantleGasPrice(): Promise<bigint> {
   const client = getPublicClient();
   return client.getGasPrice();
 }
+
+// ---------------------------------------------------------------------------
+// Retry wrapper for Mantle RPC receipt lag
+//
+// Mantle's RPC can briefly report a freshly-mined tx as "not found" while the
+// indexer catches up. A bare waitForTransactionReceipt throws on these transient
+// errors and silently drops attestations. This wrapper retries on the known
+// indexer-lag error signatures with exponential backoff before giving up.
+// ---------------------------------------------------------------------------
+
+const RPC_LAG_SIGNATURES = [
+  'no matching receipts found',
+  'could not be found',
+  'transaction receipt with hash',
+  'missing trie node',
+  'transactionreceiptnotfounderror',
+];
+
+function isTransientRpcLag(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return RPC_LAG_SIGNATURES.some((sig) => msg.includes(sig));
+}
+
+export interface WaitReceiptOptions {
+  timeout?: number;     // per-attempt timeout (ms)
+  retries?: number;     // number of extra attempts on transient lag
+  retryDelayMs?: number; // base backoff (ms), doubled each retry
+}
+
+/**
+ * waitForTransactionReceipt with retry on transient Mantle indexer lag.
+ * Re-throws non-transient errors immediately and the last error after exhausting retries.
+ */
+export async function waitForReceiptWithRetry(
+  hash: `0x${string}`,
+  opts: WaitReceiptOptions = {},
+) {
+  const { timeout = 120_000, retries = 5, retryDelayMs = 2_000 } = opts;
+  const publicClient = getPublicClient();
+
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await publicClient.waitForTransactionReceipt({ hash, timeout });
+    } catch (err) {
+      lastErr = err;
+      if (!isTransientRpcLag(err) || attempt === retries) {
+        throw err;
+      }
+      const delay = retryDelayMs * 2 ** attempt;
+      console.warn(
+        `[chain] receipt for ${hash} not yet available (attempt ${attempt + 1}/${retries + 1}), retrying in ${delay}ms`,
+      );
+      await new Promise((resolve) => globalThis.setTimeout(resolve, delay));
+    }
+  }
+  throw lastErr;
+}

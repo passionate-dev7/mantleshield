@@ -168,8 +168,22 @@ action/
 | `REPUTATION_REGISTRY_ADDR` | Optional | ERC-8004 ReputationRegistry |
 | `AGENT_ID` | Optional | ERC-8004 agentId after registration |
 | `OPENROUTER_MODEL` | Optional | Model ID (default: anthropic/claude-sonnet-4) |
+| `ALLOWED_ORIGINS` | Recommended | Comma-separated CORS allowlist for the REST API. The server signs attestations and spends the agent wallet, so this must NOT be `*`. Defaults to `http://localhost:3000`. |
 
 See `agent/.env.example` for full list.
+
+## Security Notes
+
+- The REST API enforces a CORS origin allowlist (`ALLOWED_ORIGINS`). Mutating
+  endpoints (`POST /audit`, `POST /challenge`) drive the agent wallet, so requests
+  from origins outside the allowlist receive no CORS header and are blocked by the
+  browser; disallowed preflights are rejected with 403.
+- On-chain attestations are EIP-712 signed over every consequential field
+  (findings URI, gas attestation id, staked reputation) plus the submitting
+  auditor address, and each (agentId, nonce) is single-use, so a published
+  signature cannot be replayed or used by a third party.
+- The agent's receipt waits retry on transient Mantle RPC indexer lag rather than
+  silently dropping an attestation.
 
 ## Gas Rules Reference
 

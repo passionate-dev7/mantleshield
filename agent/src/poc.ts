@@ -8,22 +8,29 @@
 import { promises as fs } from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import * as crypto from 'crypto';
 import { execSync } from 'child_process';
+import { keccak256 } from 'viem';
 import type { Finding } from './types.js';
 import { generatePoC, type PoCTest } from './llm.js';
 
 // ---------------------------------------------------------------------------
-// Merkle tree (sorted-pair compatible with OpenZeppelin)
+// Merkle tree (sorted-pair compatible with OpenZeppelin + AuditAttestation._verifyMerkle)
+//
+// The on-chain verifier uses keccak256(abi.encodePacked(...)) over 32-byte words
+// with sorted-pair hashing. Using SHA-256 here (as a prior version did) makes the
+// anchored pocRoot unverifiable, so verifyPoC() always returns false. Both leaves
+// and internal nodes MUST be keccak256 to match the contract.
 // ---------------------------------------------------------------------------
 
-function keccak256Hex(data: Buffer): Buffer {
-  return crypto.createHash('sha256').update(data).digest();
+/** keccak256 over an arbitrary byte buffer, returned as a 32-byte Buffer. */
+function keccakBuf(data: Buffer): Buffer {
+  return Buffer.from(keccak256(data).slice(2), 'hex');
 }
 
+/** Sorted-pair keccak256 of two 32-byte nodes, matching the contract. */
 function sortedPairHash(a: Buffer, b: Buffer): Buffer {
   const [left, right] = Buffer.compare(a, b) < 0 ? [a, b] : [b, a];
-  return keccak256Hex(Buffer.concat([left, right]));
+  return keccakBuf(Buffer.concat([left, right]));
 }
 
 export function buildMerkleRoot(leaves: Buffer[]): `0x${string}` {
@@ -94,11 +101,9 @@ export async function generatePoCBundle(
       const filePath = path.join(outputDir, poc.filename);
       await fs.writeFile(filePath, poc.content, 'utf8');
 
-      // Hash the file content
-      const contentHash = crypto
-        .createHash('sha256')
-        .update(poc.content)
-        .digest();
+      // Hash the file content with keccak256 so the leaf matches what a developer
+      // computes when verifying via verifyPoC() on chain.
+      const contentHash = keccakBuf(Buffer.from(poc.content, 'utf8'));
 
       leaves.push(contentHash);
 

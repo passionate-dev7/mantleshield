@@ -10,7 +10,7 @@
  */
 import { keccak256, encodePacked, toHex } from 'viem';
 import type { AuditReport, GasBenchmarkResult, SignedFindingInput } from './types.js';
-import { getPublicClient, getWalletClient, getAgentAccount } from './chain.js';
+import { getPublicClient, getWalletClient, getAgentAccount, waitForReceiptWithRetry } from './chain.js';
 import { computeCommitment } from './eip712.js';
 import AuditAttestationABI from '../../contracts/abis/AuditAttestation.json' with { type: 'json' };
 import GasAttestationABI from '../../contracts/abis/GasAttestation.json' with { type: 'json' };
@@ -25,21 +25,6 @@ function getGasAttestationAddr(): `0x${string}` {
   const addr = process.env.GAS_ATTESTATION_ADDR;
   if (!addr) throw new Error('GAS_ATTESTATION_ADDR not set — deploy contracts first');
   return addr as `0x${string}`;
-}
-
-// ---------------------------------------------------------------------------
-// Get current agent nonce from on-chain commitNonce mapping
-// ---------------------------------------------------------------------------
-
-async function getCommitNonce(agentWallet: `0x${string}`): Promise<bigint> {
-  const publicClient = getPublicClient();
-  const nonce = await publicClient.readContract({
-    address: getAttestationAddr(),
-    abi: AuditAttestationABI,
-    functionName: 'commitNonce',
-    args: [agentWallet],
-  }) as bigint;
-  return nonce;
 }
 
 // ---------------------------------------------------------------------------
@@ -63,7 +48,7 @@ export async function submitCommit(
     args: [commitment],
   });
 
-  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 120_000 });
+  await waitForReceiptWithRetry(txHash);
   console.log(`[attest] Committed: ${commitment} (tx: ${txHash})`);
   return txHash;
 }
@@ -103,7 +88,7 @@ export async function submitAttestation(
     ],
   });
 
-  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 120_000 });
+  const receipt = await waitForReceiptWithRetry(txHash);
   if (receipt.status !== 'success') {
     throw new Error(`AuditAttestation.attest() reverted: ${txHash}`);
   }
@@ -154,7 +139,7 @@ export async function submitAttestationDirect(
     ],
   });
 
-  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 120_000 });
+  const receipt = await waitForReceiptWithRetry(txHash);
   if (receipt.status !== 'success') {
     throw new Error(`AuditAttestation.attestDirect() reverted: ${txHash}`);
   }
@@ -188,7 +173,7 @@ export async function recordFindingsOnChain(
     args: [auditId, signedFindings],
   });
 
-  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 120_000 });
+  await waitForReceiptWithRetry(txHash);
   console.log(`[attest] Recorded ${signedFindings.length} findings for audit #${auditId}`);
   return txHash;
 }
@@ -213,7 +198,7 @@ export async function linkGasRecordsToAudit(
     args: [auditBatchId, recordIds],
   });
 
-  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 120_000 });
+  await waitForReceiptWithRetry(txHash);
   console.log(`[attest] Linked ${recordIds.length} gas records to audit batch ${auditBatchId}`);
   return txHash;
 }
@@ -250,7 +235,7 @@ export async function challengeFinding(
     args: [auditId, evidenceHash],
   });
 
-  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 120_000 });
+  await waitForReceiptWithRetry(txHash);
   console.log(`[attest] Challenge filed for audit #${auditId}`);
   return txHash;
 }

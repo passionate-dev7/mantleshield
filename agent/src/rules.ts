@@ -642,6 +642,8 @@ export function runMantleRules(source: string): import('./types.js').Finding[] {
         suggestion: `Apply ${rule.id} optimization. See rule description for details.`,
         mantleSpecific: true,
         ruleId: rule.id,
+        estimatedSavedBytes: match.estimatedSavedBytes,
+        estimatedDaLayers: match.estimatedDaLayers,
       });
     }
   }

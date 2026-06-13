@@ -26,6 +26,7 @@ import { pinToIPFS } from './ipfs.js';
 import { signAuditDigest, signAllFindings } from './eip712.js';
 import {
   submitCommit,
+  submitAttestation,
   submitAttestationDirect,
   recordFindingsOnChain,
   linkGasRecordsToAudit,
@@ -147,6 +148,12 @@ export async function runAuditPipeline(
   let reportSha256 = '';
   if (!options.skipIPFS) {
     console.log('[pipeline] Step 6/7: Pinning report to IPFS...');
+
+    // Index generated PoC file content by findingId so the report can embed the
+    // runnable test (base64) alongside the forge command. The frontend decodes
+    // pocContent and runs pocForgeCommand to reproduce the exploit.
+    const pocByFinding = new Map(pocBundle.pocs.map((p) => [p.findingId, p]));
+
     const reportJson = {
       version: '1',
       timestamp,
@@ -154,22 +161,34 @@ export async function runAuditPipeline(
       contractName,
       riskScore: synthesis.riskScore,
       summary: synthesis.summary,
-      findings: findings.map((f) => ({
-        id: f.id,
-        severity: f.severity,
-        category: f.category,
-        line: f.line,
-        endLine: f.endLine,
-        snippet: f.snippet,
-        rationale: f.rationale,
-        suggestion: f.suggestion,
-        mantleSpecific: f.mantleSpecific,
-        ruleId: f.ruleId,
-        pocGenerated: f.pocGenerated,
-        pocFile: f.pocFile,
-        pocHash: f.pocHash,
-        reasoningTrace: f.reasoningTrace,
-      })),
+      findings: findings.map((f) => {
+        const poc = pocByFinding.get(f.id);
+        return {
+          id: f.id,
+          title: f.category ? `${f.category}: ${f.suggestion}` : f.suggestion,
+          severity: f.severity,
+          category: f.category,
+          line: f.line,
+          endLine: f.endLine,
+          snippet: f.snippet,
+          rationale: f.rationale,
+          suggestion: f.suggestion,
+          mantleSpecific: f.mantleSpecific,
+          ruleId: f.ruleId,
+          estimatedSavedBytes: f.estimatedSavedBytes,
+          estimatedDaLayers: f.estimatedDaLayers,
+          pocGenerated: f.pocGenerated,
+          pocFile: f.pocFile,
+          pocHash: f.pocHash,
+          // Embed the full PoC test content (base64) and the command to run it.
+          pocContent: poc ? Buffer.from(poc.content, 'utf8').toString('base64') : undefined,
+          pocForgeCommand: poc
+            ? `forge test --match-path ${poc.filename} -vvv`
+            : undefined,
+          // Consumer (FindingCard) reads snake_case reasoning_trace.
+          reasoning_trace: f.reasoningTrace,
+        };
+      }),
       gasResults: gasResults.map((g) => ({
         ruleId: g.ruleId,
         suggestion: g.suggestion,
@@ -218,41 +237,75 @@ export async function runAuditPipeline(
         findings.filter((f) => f.severity === 'CRITICAL' || f.severity === 'HIGH').length * 10,
       );
 
-      // Sign audit digest
-      const agentSignature = await signAuditDigest(
-        targetHash,
-        agentId,
-        synthesis.riskScore,
-        pocBundle.pocRoot,
-        nonce,
-      );
+      // M5: never anchor a fabricated findingsURI. The contract binds findingsURI into
+      // the signature, so the URI we sign MUST equal the URI we submit. If the IPFS pin
+      // failed (findingsURI empty), abort the attestation rather than anchoring a fake CID.
+      if (!findingsURI) {
+        throw new Error(
+          'findingsURI is empty (IPFS pin failed or skipped) — refusing to attest without a real report URI',
+        );
+      }
 
       // Compute gas attestation batch ID
       const auditBatchId = makeAuditBatchId(targetHash, timestamp);
       const gasAttestationId = auditBatchId;
 
-      // Sign all findings
-      const signedFindings = await signAllFindings(targetHash, agentId, findings, nonce);
-
-      if (options.useCommitReveal) {
-        // Commit phase
-        await submitCommit(targetHash, pocBundle.pocRoot, nonce);
-        console.log('[pipeline] Commitment submitted. Waiting for block...');
-        await new Promise((resolve) => globalThis.setTimeout(resolve, 3000));
-      }
-
-      // Attestation
-      const { auditId, txHash } = await submitAttestationDirect(
+      // Sign the full audit struct, binding findingsURI / gasAttestationId / stakedRep
+      // and the submitting auditor (the agent hot wallet) so the signature is non-replayable.
+      const agentSignature = await signAuditDigest(
         targetHash,
-        findingsURI || `sha256:${reportSha256 || 'pending'}`,
+        findingsURI,
         pocBundle.pocRoot,
         gasAttestationId,
         synthesis.riskScore,
         agentId,
         stakedRep,
         nonce,
-        agentSignature,
+        account.address,
       );
+
+      // Sign all findings
+      const signedFindings = await signAllFindings(targetHash, agentId, findings, nonce);
+
+      // Attestation. findingsURI is guaranteed non-empty above, and must be the exact
+      // value that was bound into the signature.
+      //
+      // Commit-reveal mode is the front-run-resistant path: commit the
+      // keccak256(targetHash, pocRoot, nonce) hash first, wait for it to mine, then
+      // reveal via attest() which verifies the commitment. attestDirect() is the
+      // self-sequenced path that skips only the commitment check. Both enforce the
+      // same signature / caller-auth / nonce-replay guarantees.
+      let auditId: bigint;
+      let txHash: `0x${string}`;
+      if (options.useCommitReveal) {
+        // submitCommit() waits for the commit tx receipt before returning, so the
+        // reveal is correctly ordered after the commit is mined.
+        await submitCommit(targetHash, pocBundle.pocRoot, nonce);
+        console.log('[pipeline] Commitment mined. Revealing via attest().');
+        ({ auditId, txHash } = await submitAttestation(
+          targetHash,
+          findingsURI,
+          pocBundle.pocRoot,
+          gasAttestationId,
+          synthesis.riskScore,
+          agentId,
+          stakedRep,
+          nonce,
+          agentSignature,
+        ));
+      } else {
+        ({ auditId, txHash } = await submitAttestationDirect(
+          targetHash,
+          findingsURI,
+          pocBundle.pocRoot,
+          gasAttestationId,
+          synthesis.riskScore,
+          agentId,
+          stakedRep,
+          nonce,
+          agentSignature,
+        ));
+      }
 
       onChainAuditId = auditId;
       attestationTxHash = txHash;

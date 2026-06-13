@@ -23,13 +23,42 @@ dotenv.config();
 const app = express();
 app.use(express.json({ limit: '2mb' }));
 
-// CORS for frontend
+// ---------------------------------------------------------------------------
+// CORS allowlist
+//
+// This backend signs EIP-712 attestations and spends the agent's testnet MNT
+// (POST /audit, POST /challenge). A wildcard origin would let any website drive
+// those mutating endpoints from a victim's browser. Origins are read from
+// ALLOWED_ORIGINS (comma-separated). Reads (/health, /agent) are always allowed;
+// requests from a disallowed origin get no CORS header and are blocked by the browser.
+// ---------------------------------------------------------------------------
+
+function getAllowedOrigins(): string[] {
+  const raw = process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000';
+  return raw
+    .split(',')
+    .map((o) => o.trim())
+    .filter((o) => o.length > 0);
+}
+
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  const allowed = getAllowedOrigins();
+  const origin = req.headers.origin;
+
+  if (origin && allowed.includes(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+    res.header('Vary', 'Origin');
+  }
   res.header('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+
   if (req.method === 'OPTIONS') {
-    res.sendStatus(200);
+    // Reject preflight from disallowed origins so mutating endpoints are not exposed.
+    if (origin && !allowed.includes(origin)) {
+      res.sendStatus(403);
+      return;
+    }
+    res.sendStatus(204);
     return;
   }
   next();
@@ -100,9 +129,16 @@ app.post('/audit', async (req, res) => {
   try {
     const report = await runAuditPipeline(source, options ?? {});
 
+    // Expose the on-chain audit id under both `onChainAuditId` and the `auditId`
+    // alias the frontend reads, so the paste -> audit -> view flow links correctly.
+    const responseBody = {
+      ...report,
+      auditId: report.onChainAuditId?.toString(),
+    };
+
     // Serialize BigInts for JSON
     res.json(JSON.parse(
-      JSON.stringify(report, (_key, value) =>
+      JSON.stringify(responseBody, (_key, value) =>
         typeof value === 'bigint' ? value.toString() : value,
       ),
     ));

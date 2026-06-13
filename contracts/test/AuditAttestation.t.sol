@@ -28,17 +28,23 @@ contract AuditAttestationTest is Test {
     uint256 internal constant AGENT_PK = 0xA11CE;
     address internal agentWallet;
 
-    // Auditor EOA (agent service wallet — the one calling attest())
-    address internal auditor = address(0x1234);
+    // Auditor EOA: the wallet that calls attest(). Caller-authentication now requires
+    // msg.sender == getAgentWallet(agentId), so the auditor IS the agent hot wallet.
+    address internal auditor;
 
     // Test fixture data
     bytes32 internal targetHash = keccak256("test_contract_source_v1");
     bytes32 internal pocRoot     = keccak256("poc_files_merkle_root");
 
+    // Default audit payload fields bound into the signature.
+    string  internal constant FINDINGS_URI = "ipfs://QmFindingsReport";
+    bytes32 internal constant GAS_ATT_ID    = bytes32(0);
+
     uint256 internal agentId;
 
     function setUp() public {
         agentWallet = vm.addr(AGENT_PK);
+        auditor     = agentWallet;
 
         identityReg   = new MockERC8004IdentityRegistry();
         reputationReg = new MockERC8004ReputationRegistry();
@@ -46,7 +52,6 @@ contract AuditAttestationTest is Test {
         attestation = new AuditAttestation(address(identityReg), address(reputationReg));
 
         // Register the agent with its hot wallet
-        vm.prank(auditor);
         agentId = identityReg.registerAgent("ipfs://QmAgentMeta", agentWallet);
 
         vm.label(auditor,     "Auditor");
@@ -58,15 +63,19 @@ contract AuditAttestationTest is Test {
     // Helpers: EIP-712 signing
     // -------------------------------------------------------------------------
 
+    /// @dev Sign over the full audit struct using the default findingsURI / gasAttId / auditor.
+    ///      stakedRep is bound into the signature, so the caller passes the same value to attest().
     function _signAudit(
         bytes32 _targetHash,
         uint256 _agentId,
         uint8   _riskScore,
         bytes32 _pocRoot,
+        uint256 _stakedRep,
         uint256 _nonce
     ) internal view returns (bytes memory sig) {
         bytes32 digest = attestation.computeAuditDigest(
-            _targetHash, _agentId, _riskScore, _pocRoot, _nonce
+            _targetHash, FINDINGS_URI, _pocRoot, GAS_ATT_ID,
+            _riskScore, _agentId, _stakedRep, _nonce, auditor
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(AGENT_PK, digest);
         sig = abi.encodePacked(r, s, v);
@@ -93,12 +102,12 @@ contract AuditAttestationTest is Test {
 
     function test_attestDirect_basic() public {
         uint256 nonce = 0;
-        bytes memory sig = _signAudit(targetHash, agentId, 75, pocRoot, nonce);
+        bytes memory sig = _signAudit(targetHash, agentId, 75, pocRoot, 10, nonce);
 
         vm.prank(auditor);
         uint256 auditId = attestation.attestDirect(
             targetHash,
-            "ipfs://QmFindingsReport",
+            FINDINGS_URI,
             pocRoot,
             bytes32(0),
             75,
@@ -124,51 +133,55 @@ contract AuditAttestationTest is Test {
 
     function test_attestDirect_wrongSignature_reverts() public {
         uint256 badPk = 0xBAD;
-        bytes32 digest = attestation.computeAuditDigest(targetHash, agentId, 75, pocRoot, 0);
+        bytes32 digest = attestation.computeAuditDigest(
+            targetHash, FINDINGS_URI, pocRoot, GAS_ATT_ID, 75, agentId, 10, 0, auditor
+        );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(badPk, digest);
         bytes memory badSig = abi.encodePacked(r, s, v);
 
         vm.prank(auditor);
         vm.expectRevert("Invalid agent signature");
         attestation.attestDirect(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 75, agentId, 10, 0, badSig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 75, agentId, 10, 0, badSig
         );
     }
 
     function test_attestDirect_unregisteredAgent_reverts() public {
         uint256 fakeAgentId = 9999;
         uint256 nonce = 0;
-        bytes32 digest = attestation.computeAuditDigest(targetHash, fakeAgentId, 50, pocRoot, nonce);
+        bytes32 digest = attestation.computeAuditDigest(
+            targetHash, FINDINGS_URI, pocRoot, GAS_ATT_ID, 50, fakeAgentId, 0, nonce, auditor
+        );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(AGENT_PK, digest);
         bytes memory sig = abi.encodePacked(r, s, v);
 
         vm.prank(auditor);
         vm.expectRevert("Agent not registered");
         attestation.attestDirect(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 50, fakeAgentId, 0, nonce, sig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 50, fakeAgentId, 0, nonce, sig
         );
     }
 
     function test_attestDirect_riskScoreOver100_reverts() public {
-        bytes memory sig = _signAudit(targetHash, agentId, 101, pocRoot, 0);
+        bytes memory sig = _signAudit(targetHash, agentId, 101, pocRoot, 0, 0);
 
         vm.prank(auditor);
         vm.expectRevert("Risk score > 100");
         attestation.attestDirect(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 101, agentId, 0, 0, sig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 101, agentId, 0, 0, sig
         );
     }
 
     function test_attestDirect_emitsEvent() public {
         uint256 nonce = 0;
-        bytes memory sig = _signAudit(targetHash, agentId, 80, pocRoot, nonce);
+        bytes memory sig = _signAudit(targetHash, agentId, 80, pocRoot, 20, nonce);
 
         vm.expectEmit(true, true, true, true);
         emit AuditAttestation.Attested(1, targetHash, agentId, 80, pocRoot, auditor, 20);
 
         vm.prank(auditor);
         attestation.attestDirect(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 80, agentId, 20, nonce, sig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 80, agentId, 20, nonce, sig
         );
     }
 
@@ -190,13 +203,13 @@ contract AuditAttestationTest is Test {
         assertEq(attestation.commitments(auditor), commitment);
 
         // 3. Sign audit
-        bytes memory sig = _signAudit(targetHash, agentId, 60, pocRoot, nonce);
+        bytes memory sig = _signAudit(targetHash, agentId, 60, pocRoot, 10, nonce);
 
         // 4. Reveal
         vm.prank(auditor);
         uint256 auditId = attestation.attest(
             targetHash,
-            "ipfs://QmReport",
+            FINDINGS_URI,
             pocRoot,
             bytes32(0),
             60,
@@ -214,12 +227,12 @@ contract AuditAttestationTest is Test {
 
     function test_attest_missingCommitment_reverts() public {
         uint256 nonce = 0;
-        bytes memory sig = _signAudit(targetHash, agentId, 60, pocRoot, nonce);
+        bytes memory sig = _signAudit(targetHash, agentId, 60, pocRoot, 10, nonce);
 
         vm.prank(auditor);
         vm.expectRevert("Commitment mismatch");
         attestation.attest(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 60, agentId, 10, nonce, sig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 60, agentId, 10, nonce, sig
         );
     }
 
@@ -232,12 +245,12 @@ contract AuditAttestationTest is Test {
         vm.prank(auditor);
         attestation.commit(commitment);
 
-        bytes memory sig = _signAudit(targetHash, agentId, 60, pocRoot, nonce);
+        bytes memory sig = _signAudit(targetHash, agentId, 60, pocRoot, 10, nonce);
 
         vm.prank(auditor);
         vm.expectRevert("Commitment mismatch");
         attestation.attest(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 60, agentId, 10, nonce, sig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 60, agentId, 10, nonce, sig
         );
     }
 
@@ -247,11 +260,11 @@ contract AuditAttestationTest is Test {
 
     function test_recordFindings_valid() public {
         uint256 nonce = 0;
-        bytes memory auditSig = _signAudit(targetHash, agentId, 85, pocRoot, nonce);
+        bytes memory auditSig = _signAudit(targetHash, agentId, 85, pocRoot, 20, nonce);
 
         vm.prank(auditor);
         uint256 auditId = attestation.attestDirect(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 85, agentId, 20, nonce, auditSig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 85, agentId, 20, nonce, auditSig
         );
 
         // Build two findings
@@ -290,10 +303,10 @@ contract AuditAttestationTest is Test {
 
     function test_recordFindings_wrongSigner_reverts() public {
         uint256 nonce = 0;
-        bytes memory auditSig = _signAudit(targetHash, agentId, 85, pocRoot, nonce);
+        bytes memory auditSig = _signAudit(targetHash, agentId, 85, pocRoot, 10, nonce);
         vm.prank(auditor);
         uint256 auditId = attestation.attestDirect(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 85, agentId, 10, nonce, auditSig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 85, agentId, 10, nonce, auditSig
         );
 
         AuditAttestation.SignedFinding[] memory findings = new AuditAttestation.SignedFinding[](1);
@@ -328,11 +341,11 @@ contract AuditAttestationTest is Test {
         // When pocRoot is the leaf itself (trivial Merkle tree with 1 element)
         bytes32 pocFileHash = keccak256("test_PoC_reentrancy.t.sol_content");
         // For single leaf: root = leaf
-        bytes memory sig = _signAudit(targetHash, agentId, 90, pocFileHash, 0);
+        bytes memory sig = _signAudit(targetHash, agentId, 90, pocFileHash, 10, 0);
 
         vm.prank(auditor);
         uint256 auditId = attestation.attestDirect(
-            targetHash, "ipfs://QmReport", pocFileHash, bytes32(0), 90, agentId, 10, 0, sig
+            targetHash, FINDINGS_URI, pocFileHash, bytes32(0), 90, agentId, 10, 0, sig
         );
 
         // Single leaf: empty proof, leaf must equal root
@@ -355,10 +368,10 @@ contract AuditAttestationTest is Test {
             root = keccak256(abi.encodePacked(leaf1, leaf0));
         }
 
-        bytes memory sig = _signAudit(targetHash, agentId, 95, root, 0);
+        bytes memory sig = _signAudit(targetHash, agentId, 95, root, 20, 0);
         vm.prank(auditor);
         uint256 auditId = attestation.attestDirect(
-            targetHash, "ipfs://QmReport", root, bytes32(0), 95, agentId, 20, 0, sig
+            targetHash, FINDINGS_URI, root, bytes32(0), 95, agentId, 20, 0, sig
         );
 
         // Verify leaf0 with proof [leaf1]
@@ -380,10 +393,10 @@ contract AuditAttestationTest is Test {
     // -------------------------------------------------------------------------
 
     function _createAudit() internal returns (uint256 auditId) {
-        bytes memory sig = _signAudit(targetHash, agentId, 75, pocRoot, 0);
+        bytes memory sig = _signAudit(targetHash, agentId, 75, pocRoot, 10, 0);
         vm.prank(auditor);
         auditId = attestation.attestDirect(
-            targetHash, "ipfs://QmReport", pocRoot, bytes32(0), 75, agentId, 10, 0, sig
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 75, agentId, 10, 0, sig
         );
     }
 
@@ -532,5 +545,52 @@ contract AuditAttestationTest is Test {
         vm.prank(address(0x1111));
         vm.expectRevert("Not owner");
         attestation.setAdjudicator(address(0xAD2), true);
+    }
+
+    // -------------------------------------------------------------------------
+    // Caller authentication + replay protection (H1/H2)
+    // -------------------------------------------------------------------------
+
+    /// @dev A leaked, validly-signed audit signature cannot be replayed by a third party:
+    ///      caller authentication requires msg.sender == the agent's registered hot wallet.
+    function test_attestDirect_callerNotAgentWallet_reverts() public {
+        bytes memory sig = _signAudit(targetHash, agentId, 75, pocRoot, 10, 0);
+
+        // A third party replays the (valid) signature from a different address.
+        vm.prank(address(0xBEEF));
+        vm.expectRevert("Caller not agent wallet");
+        attestation.attestDirect(
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 75, agentId, 10, 0, sig
+        );
+    }
+
+    /// @dev A given (agentId, nonce) signature is single-use; resubmission reverts.
+    function test_attestDirect_nonceReplay_reverts() public {
+        uint256 nonce = 7;
+        bytes memory sig = _signAudit(targetHash, agentId, 75, pocRoot, 10, nonce);
+
+        vm.prank(auditor);
+        attestation.attestDirect(
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 75, agentId, 10, nonce, sig
+        );
+
+        // Replaying the exact same signature + nonce must revert.
+        vm.prank(auditor);
+        vm.expectRevert("Nonce already used");
+        attestation.attestDirect(
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 75, agentId, 10, nonce, sig
+        );
+    }
+
+    /// @dev Tampering with a signed field (stakedRep) invalidates the signature.
+    function test_attestDirect_tamperedStake_reverts() public {
+        bytes memory sig = _signAudit(targetHash, agentId, 75, pocRoot, 10, 0);
+
+        // Caller inflates stakedRep beyond what was signed.
+        vm.prank(auditor);
+        vm.expectRevert("Invalid agent signature");
+        attestation.attestDirect(
+            targetHash, FINDINGS_URI, pocRoot, bytes32(0), 75, agentId, 9999, 0, sig
+        );
     }
 }

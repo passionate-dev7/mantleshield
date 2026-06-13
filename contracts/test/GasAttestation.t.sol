@@ -24,7 +24,10 @@ contract GasAttestationTest is Test {
     bytes32 internal contractHash = keccak256("test_contract_source");
 
     function setUp() public {
+        // Test contract is the deployer => owner + first authorized benchmarker.
         gasAttester = new GasAttestation();
+        // Authorize the benchmarker EOA used throughout the suite.
+        gasAttester.setBenchmarker(benchmarker, true);
         vm.label(benchmarker, "Benchmarker");
     }
 
@@ -213,7 +216,7 @@ contract GasAttestationTest is Test {
     // estimateCalldataSavings()
     // -------------------------------------------------------------------------
 
-    function test_estimateCalldataSavings() public {
+    function test_estimateCalldataSavings() public view {
         // 64 non-zero bytes saved, 0 zero bytes, gasPrice = 1_000
         // gasUnits = 64 * 16 = 1_024
         // estimatedSavedMNT = 1_024 * 1_000 = 1_024_000
@@ -221,7 +224,7 @@ contract GasAttestationTest is Test {
         assertEq(est, 1_024_000);
     }
 
-    function test_estimateCalldataSavings_mixedBytes() public {
+    function test_estimateCalldataSavings_mixedBytes() public view {
         // 32 non-zero + 32 zero, gasPrice = 2_000
         // gasUnits = 32*16 + 32*4 = 512 + 128 = 640
         // estimatedSavedMNT = 640 * 2_000 = 1_280_000

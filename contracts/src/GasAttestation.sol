@@ -71,6 +71,45 @@ contract GasAttestation {
     /// @dev auditBatchId = keccak256(abi.encodePacked(auditContractHash, auditTimestamp))
     mapping(bytes32 => uint256[]) public auditGasRecords;
 
+    /// @notice Which batch a record belongs to (0 = unlinked). Prevents re-linking a
+    ///         record into a different batch (delink/spoof attack).
+    mapping(uint256 => bytes32) public recordBatch;
+
+    // -------------------------------------------------------------------------
+    // Access control
+    // -------------------------------------------------------------------------
+
+    /// @notice Contract owner (set to deployer). Manages the benchmarker allowlist.
+    address public owner;
+
+    /// @notice Only authorized benchmarkers may anchor "measured" records or link batches.
+    ///         Without this, anyone could anchor fabricated gas savings or delink real ones.
+    mapping(address => bool) public authorizedBenchmarkers;
+
+    event BenchmarkerSet(address indexed benchmarker, bool authorized);
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+
+    modifier onlyBenchmarker() {
+        require(authorizedBenchmarkers[msg.sender], "Not authorized benchmarker");
+        _;
+    }
+
+    constructor() {
+        owner = msg.sender;
+        authorizedBenchmarkers[msg.sender] = true;
+        emit BenchmarkerSet(msg.sender, true);
+    }
+
+    /// @notice Grant or revoke benchmarker authorization.
+    function setBenchmarker(address benchmarker, bool authorized) external onlyOwner {
+        authorizedBenchmarkers[benchmarker] = authorized;
+        emit BenchmarkerSet(benchmarker, authorized);
+    }
+
     // -------------------------------------------------------------------------
     // Events
     // -------------------------------------------------------------------------
@@ -121,7 +160,7 @@ contract GasAttestation {
         uint256 gasPrice,
         bytes32 originalTxHash,
         bytes32 optimizedTxHash
-    ) external returns (uint256 recordId) {
+    ) external onlyBenchmarker returns (uint256 recordId) {
         require(contractHash != bytes32(0), "Zero contract hash");
         require(originalGas > 0, "Original gas must be > 0");
         require(optimizedGas <= originalGas, "Optimized gas must be <= original");
@@ -178,10 +217,18 @@ contract GasAttestation {
      * @param auditBatchId keccak256(abi.encodePacked(contractHash, auditTimestamp))
      * @param recordIds    Array of recordIds to associate with this audit
      */
-    function linkToAudit(bytes32 auditBatchId, uint256[] calldata recordIds) external {
+    function linkToAudit(bytes32 auditBatchId, uint256[] calldata recordIds)
+        external
+        onlyBenchmarker
+    {
         require(auditBatchId != bytes32(0), "Zero batch id");
+        require(auditGasRecords[auditBatchId].length == 0, "Batch already linked");
         for (uint256 i = 0; i < recordIds.length; i++) {
-            require(records[recordIds[i]].timestamp != 0, "Record not found");
+            uint256 rid = recordIds[i];
+            require(records[rid].timestamp != 0, "Record not found");
+            // A record can belong to exactly one batch — blocks delink/re-link spoofing.
+            require(recordBatch[rid] == bytes32(0), "Record already linked");
+            recordBatch[rid] = auditBatchId;
         }
         auditGasRecords[auditBatchId] = recordIds;
         emit AuditLinked(auditBatchId, recordIds);

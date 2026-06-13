@@ -33,6 +33,15 @@ contract AuditAttestation {
         "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
     );
 
+    /// @dev Audit typehash binds EVERY consequential field plus the submitting auditor.
+    ///      Including findingsURI / gasAttestationId / stakedRep / auditor makes the
+    ///      signature non-malleable: a leaked signature cannot be re-submitted with a
+    ///      different report URI, stake, or by a different caller. The nonce is consumed
+    ///      per-agent to prevent replay.
+    bytes32 public constant AUDIT_TYPEHASH = keccak256(
+        "AuditAttestation(bytes32 targetHash,bytes32 findingsURIHash,bytes32 pocRoot,bytes32 gasAttestationId,uint8 riskScore,uint256 agentId,uint256 stakedRep,uint256 nonce,address auditor)"
+    );
+
     bytes32 public constant FINDING_TYPEHASH = keccak256(
         "Finding(bytes32 targetHash,uint256 agentId,uint8 severity,bytes32 findingId,string rationale,uint256 nonce)"
     );
@@ -86,7 +95,7 @@ contract AuditAttestation {
         bool    challenged;         // True once any challenge is filed within CHALLENGE_WINDOW
         bool    resolved;           // True once challenge resolved
         address auditor;            // Agent hot wallet that submitted this audit (must match getAgentWallet)
-        bytes   agentSignature;     // EIP-712 signature over (targetHash, agentId, riskScore, pocRoot, nonce)
+        bytes   agentSignature;     // EIP-712 sig over (targetHash, findingsURI, pocRoot, gasAttestationId, riskScore, agentId, stakedRep, nonce, auditor)
     }
 
     /// @notice Individual finding with EIP-712 signature
@@ -107,6 +116,10 @@ contract AuditAttestation {
     mapping(address => bytes32) public commitments;
     /// @notice Nonce used in commitment (to prevent front-run)
     mapping(address => uint256) public commitNonce;
+
+    /// @notice Consumed attestation nonces per agentId — prevents signature replay.
+    ///         A given (agentId, nonce) signature can be redeemed at most once.
+    mapping(uint256 => mapping(uint256 => bool)) public usedAuditNonce;
 
     // -------------------------------------------------------------------------
     // Audit storage
@@ -270,36 +283,83 @@ contract AuditAttestation {
         uint256 nonce,
         bytes calldata agentSignature
     ) external returns (uint256 auditId) {
-        require(targetHash != bytes32(0), "Zero target hash");
-        require(riskScore <= 100, "Risk score > 100");
-        require(agentId != 0, "Zero agent id");
-        require(bytes(findingsURI).length > 0, "Empty findingsURI");
-
-        // 1. Verify commitment
+        // 1. Verify commitment (binds the reveal to a prior front-run-proof commit)
         bytes32 expectedCommitment = keccak256(abi.encodePacked(targetHash, pocRoot, nonce));
         require(commitments[msg.sender] == expectedCommitment, "Commitment mismatch");
         // Clear commitment (single-use)
         delete commitments[msg.sender];
 
-        // 2. Verify ERC-8004 identity
+        auditId = _recordAttestation(
+            targetHash, findingsURI, pocRoot, gasAttestationId,
+            riskScore, agentId, stakedRep, nonce, agentSignature
+        );
+    }
+
+    /**
+     * @notice Convenience attest() without commit-reveal (for self-sequenced agents that
+     *         control transaction ordering). Skips only the commitment check; it enforces
+     *         the SAME signature, caller-authentication, and nonce-replay protections as
+     *         attest(), so a leaked signature still cannot be replayed or used by a third party.
+     */
+    function attestDirect(
+        bytes32 targetHash,
+        string calldata findingsURI,
+        bytes32 pocRoot,
+        bytes32 gasAttestationId,
+        uint8   riskScore,
+        uint256 agentId,
+        uint256 stakedRep,
+        uint256 nonce,
+        bytes calldata agentSignature
+    ) external returns (uint256 auditId) {
+        auditId = _recordAttestation(
+            targetHash, findingsURI, pocRoot, gasAttestationId,
+            riskScore, agentId, stakedRep, nonce, agentSignature
+        );
+    }
+
+    /**
+     * @dev Shared attestation core. Enforces:
+     *        - input bounds
+     *        - ERC-8004 registration (fail-closed: reverts if not registered / no wallet)
+     *        - caller authentication: msg.sender MUST be the agent's registered hot wallet
+     *        - EIP-712 signature over ALL consequential fields (incl. findingsURI, stakedRep, auditor)
+     *        - single-use nonce per agentId (replay protection)
+     */
+    function _recordAttestation(
+        bytes32 targetHash,
+        string calldata findingsURI,
+        bytes32 pocRoot,
+        bytes32 gasAttestationId,
+        uint8   riskScore,
+        uint256 agentId,
+        uint256 stakedRep,
+        uint256 nonce,
+        bytes calldata agentSignature
+    ) internal returns (uint256 auditId) {
+        require(targetHash != bytes32(0), "Zero target hash");
+        require(riskScore <= 100, "Risk score > 100");
+        require(agentId != 0, "Zero agent id");
+        require(bytes(findingsURI).length > 0, "Empty findingsURI");
+
+        // Verify ERC-8004 identity (fail-closed)
         require(identityRegistry.isRegistered(agentId), "Agent not registered");
         address agentWallet = identityRegistry.getAgentWallet(agentId);
         require(agentWallet != address(0), "Agent wallet not set");
 
-        // 3. Verify EIP-712 signature
-        bytes32 structHash = keccak256(
-            abi.encode(
-                keccak256(
-                    "AuditAttestation(bytes32 targetHash,uint256 agentId,uint8 riskScore,bytes32 pocRoot,uint256 nonce)"
-                ),
-                targetHash,
-                agentId,
-                riskScore,
-                pocRoot,
-                nonce
-            )
+        // Caller authentication: only the agent's own hot wallet may submit on its behalf.
+        // Without this, a leaked public signature lets anyone record audits under this agentId.
+        require(msg.sender == agentWallet, "Caller not agent wallet");
+
+        // Replay protection: each (agentId, nonce) signature is redeemable once.
+        require(!usedAuditNonce[agentId][nonce], "Nonce already used");
+        usedAuditNonce[agentId][nonce] = true;
+
+        // Verify EIP-712 signature over every consequential field + the auditor (msg.sender).
+        bytes32 digest = _auditDigest(
+            targetHash, findingsURI, pocRoot, gasAttestationId,
+            riskScore, agentId, stakedRep, nonce, msg.sender
         );
-        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR, structHash));
         address recovered = _recoverSigner(digest, agentSignature);
         require(recovered == agentWallet, "Invalid agent signature");
 
@@ -323,12 +383,8 @@ contract AuditAttestation {
         emit Attested(auditId, targetHash, agentId, riskScore, pocRoot, msg.sender, stakedRep);
     }
 
-    /**
-     * @notice Convenience attest() without commit-reveal (for testing or when commit was skipped).
-     *         Does NOT verify commitment — suitable for self-hosted agents that control sequencing.
-     *         Still verifies EIP-712 agent signature.
-     */
-    function attestDirect(
+    /// @dev Compute the EIP-712 digest for the full audit struct.
+    function _auditDigest(
         bytes32 targetHash,
         string calldata findingsURI,
         bytes32 pocRoot,
@@ -337,52 +393,23 @@ contract AuditAttestation {
         uint256 agentId,
         uint256 stakedRep,
         uint256 nonce,
-        bytes calldata agentSignature
-    ) external returns (uint256 auditId) {
-        require(targetHash != bytes32(0), "Zero target hash");
-        require(riskScore <= 100, "Risk score > 100");
-        require(agentId != 0, "Zero agent id");
-        require(bytes(findingsURI).length > 0, "Empty findingsURI");
-
-        // Verify ERC-8004 identity and EIP-712 sig
-        require(identityRegistry.isRegistered(agentId), "Agent not registered");
-        address agentWallet = identityRegistry.getAgentWallet(agentId);
-        require(agentWallet != address(0), "Agent wallet not set");
-
+        address auditor
+    ) internal view returns (bytes32) {
         bytes32 structHash = keccak256(
             abi.encode(
-                keccak256(
-                    "AuditAttestation(bytes32 targetHash,uint256 agentId,uint8 riskScore,bytes32 pocRoot,uint256 nonce)"
-                ),
+                AUDIT_TYPEHASH,
                 targetHash,
-                agentId,
-                riskScore,
+                keccak256(bytes(findingsURI)),
                 pocRoot,
-                nonce
+                gasAttestationId,
+                riskScore,
+                agentId,
+                stakedRep,
+                nonce,
+                auditor
             )
         );
-        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR, structHash));
-        address recovered = _recoverSigner(digest, agentSignature);
-        require(recovered == agentWallet, "Invalid agent signature");
-
-        auditId = ++auditCount;
-
-        audits[auditId] = AuditRecord({
-            targetHash:       targetHash,
-            findingsURI:      findingsURI,
-            pocRoot:          pocRoot,
-            gasAttestationId: gasAttestationId,
-            riskScore:        riskScore,
-            agentId:          agentId,
-            stakedRep:        stakedRep,
-            timestamp:        block.timestamp,
-            challenged:       false,
-            resolved:         false,
-            auditor:          msg.sender,
-            agentSignature:   agentSignature
-        });
-
-        emit Attested(auditId, targetHash, agentId, riskScore, pocRoot, msg.sender, stakedRep);
+        return keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR, structHash));
     }
 
     // -------------------------------------------------------------------------
@@ -557,27 +584,24 @@ contract AuditAttestation {
 
     /**
      * @notice Compute the EIP-712 digest for an audit record (off-chain signing helper).
+     *         Mirrors the exact struct verified in attest()/attestDirect(): the auditor
+     *         (the wallet that will submit) is bound into the signature.
      */
     function computeAuditDigest(
         bytes32 targetHash,
-        uint256 agentId,
-        uint8   riskScore,
+        string calldata findingsURI,
         bytes32 pocRoot,
-        uint256 nonce
+        bytes32 gasAttestationId,
+        uint8   riskScore,
+        uint256 agentId,
+        uint256 stakedRep,
+        uint256 nonce,
+        address auditor
     ) external view returns (bytes32 digest) {
-        bytes32 structHash = keccak256(
-            abi.encode(
-                keccak256(
-                    "AuditAttestation(bytes32 targetHash,uint256 agentId,uint8 riskScore,bytes32 pocRoot,uint256 nonce)"
-                ),
-                targetHash,
-                agentId,
-                riskScore,
-                pocRoot,
-                nonce
-            )
+        digest = _auditDigest(
+            targetHash, findingsURI, pocRoot, gasAttestationId,
+            riskScore, agentId, stakedRep, nonce, auditor
         );
-        digest = keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR, structHash));
     }
 
     /**
@@ -621,6 +645,11 @@ contract AuditAttestation {
         }
         if (v < 27) v += 27;
         require(v == 27 || v == 28, "Invalid sig v");
+        // EIP-2: reject the high-s half of the curve to block signature malleability.
+        require(
+            uint256(s) <= 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0,
+            "Invalid sig s"
+        );
         address signer = ecrecover(digest, v, r, s);
         require(signer != address(0), "Zero signer");
         return signer;

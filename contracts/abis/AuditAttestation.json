@@ -17,6 +17,19 @@
   },
   {
     "type": "function",
+    "name": "AUDIT_TYPEHASH",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "CHALLENGE_SLASH",
     "inputs": [],
     "outputs": [
@@ -567,14 +580,9 @@
         "internalType": "bytes32"
       },
       {
-        "name": "agentId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "riskScore",
-        "type": "uint8",
-        "internalType": "uint8"
+        "name": "findingsURI",
+        "type": "string",
+        "internalType": "string"
       },
       {
         "name": "pocRoot",
@@ -582,9 +590,34 @@
         "internalType": "bytes32"
       },
       {
+        "name": "gasAttestationId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "riskScore",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "agentId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "stakedRep",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
         "name": "nonce",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "auditor",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "outputs": [
@@ -939,6 +972,30 @@
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "usedAuditNonce",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",

@@ -175,22 +175,34 @@ export default function AgentPage() {
           )}
           <DetailRow label="Services">
             <div className="space-y-1">
-              <a
-                href="https://api.mantleshield.xyz/audit"
-                className="block text-xs text-mantle-600 hover:underline"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                A2A: https://api.mantleshield.xyz/audit
-              </a>
-              <a
-                href="https://mcp.mantleshield.xyz/mcp"
-                className="block text-xs text-mantle-600 hover:underline"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                MCP: https://mcp.mantleshield.xyz/mcp
-              </a>
+              {process.env.NEXT_PUBLIC_AGENT_API_URL ? (
+                <a
+                  href={`${process.env.NEXT_PUBLIC_AGENT_API_URL}/audit`}
+                  className="block text-xs text-mantle-600 hover:underline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  A2A: {process.env.NEXT_PUBLIC_AGENT_API_URL}/audit
+                </a>
+              ) : (
+                <span className="block text-xs text-gray-400 italic">
+                  Agent API: not deployed (set NEXT_PUBLIC_AGENT_API_URL)
+                </span>
+              )}
+              {process.env.NEXT_PUBLIC_MCP_URL ? (
+                <a
+                  href={`${process.env.NEXT_PUBLIC_MCP_URL}/mcp`}
+                  className="block text-xs text-mantle-600 hover:underline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  MCP: {process.env.NEXT_PUBLIC_MCP_URL}/mcp
+                </a>
+              ) : (
+                <span className="block text-xs text-gray-400 italic">
+                  MCP: not deployed (set NEXT_PUBLIC_MCP_URL)
+                </span>
+              )}
             </div>
           </DetailRow>
           <DetailRow label="Trust model">

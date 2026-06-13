@@ -119,7 +119,10 @@ export interface IpfsFinding {
   rationale: string;
   suggestion: string;
   mantleSpecific: boolean;
-  pocFile?: string; // base64 encoded PoC .t.sol content
+  /** Filename of the generated PoC test (e.g. test_PoC_reentrancy.t.sol). NOT base64. */
+  pocFile?: string;
+  /** Base64-encoded content of the PoC .t.sol test file. Decode with atob() to download. */
+  pocContent?: string;
   pocForgeCommand?: string;
   reasoning_trace?: string;
 }

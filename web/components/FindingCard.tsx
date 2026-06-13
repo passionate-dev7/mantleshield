@@ -32,18 +32,27 @@ export function FindingCard({ onChainFinding, ipfsFinding, auditId, pocRoot }: F
   const mantleSpecific = ipfsFinding?.mantleSpecific ?? false;
   const line = ipfsFinding?.line;
   const snippet = ipfsFinding?.snippet;
+  // pocContent is the base64-encoded .t.sol file content (set by the pipeline).
+  // pocFile is just the filename — do NOT pass it to atob().
+  const pocContent = ipfsFinding?.pocContent;
   const pocFile = ipfsFinding?.pocFile;
   const pocCommand = ipfsFinding?.pocForgeCommand;
   const trace = ipfsFinding?.reasoning_trace;
 
   function downloadPoC() {
-    if (!pocFile) return;
-    const decoded = atob(pocFile);
+    if (!pocContent) return;
+    let decoded: string;
+    try {
+      decoded = atob(pocContent);
+    } catch {
+      console.error('[FindingCard] pocContent is not valid base64');
+      return;
+    }
     const blob = new Blob([decoded], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `test_PoC_${ipfsFinding?.id ?? 'finding'}.t.sol`;
+    a.download = pocFile ?? `test_PoC_${ipfsFinding?.id ?? 'finding'}.t.sol`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -112,13 +121,13 @@ export function FindingCard({ onChainFinding, ipfsFinding, auditId, pocRoot }: F
           )}
 
           {/* PoC section */}
-          {(pocFile || pocCommand) && (
+          {(pocContent || pocCommand) && (
             <div className="border border-purple-200 rounded-lg p-3 bg-purple-50">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-semibold text-purple-800 uppercase tracking-wide">
                   Proof-of-Concept exploit
                 </p>
-                {pocFile && (
+                {pocContent && (
                   <button
                     type="button"
                     onClick={downloadPoC}

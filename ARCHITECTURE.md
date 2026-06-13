@@ -167,7 +167,7 @@ MantleShield is a **Mantle-native smart contract auditor** that combines static 
 
 **System Prompt**:
 ```
-You are a smart contract auditor specialized in Mantle ZK rollup security.
+You are a smart contract auditor specialized in Mantle optimistic rollup security.
 Mantle's gas model is inverted: L1 data posting dominates at ~90% of cost.
 Optimize for:
 1. Minimal calldata posted to EigenDA
@@ -480,17 +480,20 @@ function getAuditGasRecords(bytes32 auditId) returns (uint256[])
 **Location**: `web/app`
 
 **Pages**:
-- `/` — Audit form + hero
-- `/explorer` — Browse public audits (TBD)
-- `/agent` — ERC-8004 identity card (TBD)
+- `/` — Audit form + hero (`web/app/page.tsx`)
+- `/explorer` — Browse public attestations, bounded getLogs, risk score badges (`web/app/explorer/page.tsx`)
+- `/agent` — ERC-8004 identity card with reputation history and feedback button (`web/app/agent/page.tsx`)
+- `/audit/[id]` — Full audit detail with findings, gas benchmarks, attestation record (`web/app/audit/[id]/page.tsx`)
 
-**Components** (TBD):
-- `AuditForm` — paste source, submit
-- `ReportViewer` — severity-grouped findings, line citations
-- `PoCSectionFinding` — download test files, run command, Merkle proof
-- `GasDeltaTable` — before/after gas, MNT savings, DA layers, explorer link
-- `AgentIdentityCard` — agentId, reputation, history, feedback
-- `WalletConnect` — challenge/feedback buttons
+**Components**:
+- `AuditDetail` — tabbed view: findings / gas benchmarks / attestation record
+- `FindingCard` — severity badge, code snippet, PoC download (base64 decode), forge command, reasoning trace
+- `GasDeltaTable` — before/after gas, MNT savings per 1000 calls, DA layers, explorer tx links
+- `ChallengeButton` — on-chain `challengeFinding` via wagmi write
+- `FeedbackButton` — ERC-8004 `giveFeedback` with score slider and tag selection
+- `RiskScoreRing` — animated SVG ring with risk score gradient
+- `SeverityBadge` — color-coded severity label
+- `ConnectButton` — wagmi wallet connection
 
 **Technology**:
 - Next.js 15 (App Router)

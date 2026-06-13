@@ -24,6 +24,9 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
 
   function submit() {
     const feedbackHash = keccak256(toBytes(feedbackText || tag));
+    // Pass an empty string when there is no pinned feedback URI. A fabricated
+    // timestamp URI (ipfs://feedback/1718305200000) is not a real CID and
+    // undermines the tamper-evident claim when inspected on-chain.
     writeContract({
       address: REPUTATION_REGISTRY_ADDRESS,
       abi: REPUTATION_REGISTRY_ABI,
@@ -32,8 +35,8 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
         agentId,
         BigInt(score),
         tag,
-        'https://api.mantleshield.xyz/audit',
-        feedbackText ? `ipfs://feedback/${Date.now()}` : '',
+        '',
+        '',
         feedbackHash,
       ],
     });
@@ -73,7 +76,7 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
           <p className="text-xs font-semibold text-gray-700">Rate this audit (ERC-8004 reputation)</p>
 
           <div className="space-y-1">
-            <label className="text-xs text-gray-500">Score (-100 to +100)</label>
+            <label className="text-xs text-gray-500">Score (-10 to +10)</label>
             <div className="flex items-center gap-2">
               <input
                 type="range"

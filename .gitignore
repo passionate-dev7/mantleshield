@@ -35,6 +35,9 @@
 # Testing
 artifacts/
 broadcast/
+# Commit the Mantle Sepolia deploy broadcast (addresses + tx hashes, no secrets).
+!contracts/broadcast/
+!contracts/broadcast/**
 build/
 cache/
 contracts/cache/

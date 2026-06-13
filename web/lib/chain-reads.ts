@@ -8,12 +8,17 @@ import {
   GAS_ATTESTATION_ADDRESS,
   IDENTITY_REGISTRY_ADDRESS,
   REPUTATION_REGISTRY_ADDRESS,
+  isAuditContractDeployed,
+  isGasContractDeployed,
+  isIdentityRegistryDeployed,
+  isReputationRegistryDeployed,
 } from './contracts';
 import type { AuditRecord, SignedFinding, GasRecord, AttestedEvent, RepFeedbackEvent } from './types';
 
 // ── Audit Attestation reads ───────────────────────────────────────────────────
 
 export async function fetchAuditCount(): Promise<bigint> {
+  if (!isAuditContractDeployed) return 0n;
   const client = getPublicClient();
   return client.readContract({
     address: AUDIT_ATTESTATION_ADDRESS,
@@ -23,6 +28,9 @@ export async function fetchAuditCount(): Promise<bigint> {
 }
 
 export async function fetchAuditRecord(auditId: bigint): Promise<AuditRecord> {
+  if (!isAuditContractDeployed) {
+    throw new Error('AuditAttestation contract is not deployed yet. Set NEXT_PUBLIC_AUDIT_ATTESTATION_ADDR in .env.local.');
+  }
   const client = getPublicClient();
   const raw = await client.readContract({
     address: AUDIT_ATTESTATION_ADDRESS,
@@ -34,6 +42,7 @@ export async function fetchAuditRecord(auditId: bigint): Promise<AuditRecord> {
 }
 
 export async function fetchSignedFindings(auditId: bigint): Promise<SignedFinding[]> {
+  if (!isAuditContractDeployed) return [];
   const client = getPublicClient();
   const raw = await client.readContract({
     address: AUDIT_ATTESTATION_ADDRESS,
@@ -45,6 +54,7 @@ export async function fetchSignedFindings(auditId: bigint): Promise<SignedFindin
 }
 
 export async function fetchIsChallenged(auditId: bigint): Promise<boolean> {
+  if (!isAuditContractDeployed) return false;
   const client = getPublicClient();
   return client.readContract({
     address: AUDIT_ATTESTATION_ADDRESS,
@@ -55,6 +65,7 @@ export async function fetchIsChallenged(auditId: bigint): Promise<boolean> {
 }
 
 export async function fetchIsInChallengeWindow(auditId: bigint): Promise<boolean> {
+  if (!isAuditContractDeployed) return false;
   const client = getPublicClient();
   return client.readContract({
     address: AUDIT_ATTESTATION_ADDRESS,
@@ -66,6 +77,7 @@ export async function fetchIsInChallengeWindow(auditId: bigint): Promise<boolean
 
 // Fetch the last N audit events — bounded getLogs from DEPLOY_BLOCK_NUMBER
 export async function fetchRecentAttestedEvents(limit = 20): Promise<AttestedEvent[]> {
+  if (!isAuditContractDeployed) return [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const logs: any[] = await boundedGetLogs({
     address: AUDIT_ATTESTATION_ADDRESS,
@@ -115,6 +127,9 @@ export async function fetchRecentAttestedEvents(limit = 20): Promise<AttestedEve
 // ── Gas Attestation reads ─────────────────────────────────────────────────────
 
 export async function fetchGasRecord(recordId: bigint): Promise<GasRecord> {
+  if (!isGasContractDeployed) {
+    throw new Error('GasAttestation contract is not deployed yet. Set NEXT_PUBLIC_GAS_ATTESTATION_ADDR in .env.local.');
+  }
   const client = getPublicClient();
   const raw = await client.readContract({
     address: GAS_ATTESTATION_ADDRESS,
@@ -126,6 +141,7 @@ export async function fetchGasRecord(recordId: bigint): Promise<GasRecord> {
 }
 
 export async function fetchGasRecordIds(auditBatchId: `0x${string}`): Promise<readonly bigint[]> {
+  if (!isGasContractDeployed) return [];
   const client = getPublicClient();
   return client.readContract({
     address: GAS_ATTESTATION_ADDRESS,
@@ -136,6 +152,7 @@ export async function fetchGasRecordIds(auditBatchId: `0x${string}`): Promise<re
 }
 
 export async function fetchTotalSavedMNT(auditBatchId: `0x${string}`): Promise<bigint> {
+  if (!isGasContractDeployed) return 0n;
   const client = getPublicClient();
   return client.readContract({
     address: GAS_ATTESTATION_ADDRESS,
@@ -159,6 +176,7 @@ export async function fetchGasBenchmarkEvents(limit = 50): Promise<
     blockNumber: bigint;
   }[]
 > {
+  if (!isGasContractDeployed) return [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const logs: any[] = await boundedGetLogs({
     address: GAS_ATTESTATION_ADDRESS,
@@ -204,6 +222,7 @@ export async function fetchGasBenchmarkEvents(limit = 50): Promise<
 // ── ERC-8004 reads ────────────────────────────────────────────────────────────
 
 export async function fetchAgentIsRegistered(agentId: bigint): Promise<boolean> {
+  if (!isIdentityRegistryDeployed) return false;
   const client = getPublicClient();
   try {
     return await client.readContract({
@@ -219,6 +238,7 @@ export async function fetchAgentIsRegistered(agentId: bigint): Promise<boolean> 
 }
 
 export async function fetchAgentWallet(agentId: bigint): Promise<`0x${string}`> {
+  if (!isIdentityRegistryDeployed) return '0x0000000000000000000000000000000000000000';
   const client = getPublicClient();
   return client.readContract({
     address: IDENTITY_REGISTRY_ADDRESS,
@@ -229,6 +249,7 @@ export async function fetchAgentWallet(agentId: bigint): Promise<`0x${string}`> 
 }
 
 export async function fetchAgentMetadataURI(agentId: bigint): Promise<string> {
+  if (!isIdentityRegistryDeployed) return '';
   const client = getPublicClient();
   return client.readContract({
     address: IDENTITY_REGISTRY_ADDRESS,
@@ -239,6 +260,7 @@ export async function fetchAgentMetadataURI(agentId: bigint): Promise<string> {
 }
 
 export async function fetchReputationScore(agentId: bigint): Promise<bigint> {
+  if (!isReputationRegistryDeployed) return 0n;
   const client = getPublicClient();
   try {
     const score = await client.readContract({
@@ -254,6 +276,7 @@ export async function fetchReputationScore(agentId: bigint): Promise<bigint> {
 }
 
 export async function fetchFeedbackCount(agentId: bigint): Promise<bigint> {
+  if (!isReputationRegistryDeployed) return 0n;
   const client = getPublicClient();
   try {
     return await client.readContract({
@@ -269,6 +292,7 @@ export async function fetchFeedbackCount(agentId: bigint): Promise<bigint> {
 
 // Fetch reputation FeedbackGiven events for an agent (bounded)
 export async function fetchRepFeedbackEvents(agentId: bigint, limit = 30): Promise<RepFeedbackEvent[]> {
+  if (!isReputationRegistryDeployed) return [];
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const logs: any[] = await boundedGetLogs({

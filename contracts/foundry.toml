@@ -12,6 +12,8 @@ evm_version = "cancun"
 via_ir = true
 # Exclude mock contracts from production build coverage
 exclude = ["src/test/**"]
+# Allow the deploy script to write the deployment-address artifact.
+fs_permissions = [{ access = "read-write", path = "./deployments" }]
 
 [profile.test]
 optimizer = false

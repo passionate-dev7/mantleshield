@@ -14,7 +14,7 @@ MantleShield is the first Mantle-aware smart contract auditor that:
 
 ## Why MantleShield
 
-Mantle is a ZK validity rollup with EigenDA, where **L1 data posting dominates at ~90% of total tx cost**. This inverts every Ethereum optimization heuristic. Generic audit tools miss this entirely.
+Mantle is an optimistic rollup with EigenDA, where **L1 data posting dominates at ~90% of total tx cost**. This inverts every Ethereum optimization heuristic. Generic audit tools miss this entirely.
 
 MantleShield combines:
 
@@ -156,12 +156,12 @@ npm run dev
 
 ### Tier 2: Differentiators
 
-- [ ] Proof-of-Finding (PoC test generation + Merkle root)
-- [ ] Mantle Gas Profiler with on-chain delta measurement
-- [ ] Reputation staking per audit
-- [ ] GitHub Action CI/CD integration
-- [ ] MCP server for agent-native tools
-- [ ] EIP-712 signed findings
+- [x] Proof-of-Finding (PoC test generation + Merkle root anchored on-chain)
+- [x] Mantle Gas Profiler with on-chain delta measurement
+- [x] Reputation staking per audit (ERC-8004 stakedRep signed into attestation)
+- [x] GitHub Action CI/CD integration (`action/action.yml`)
+- [x] MCP server for agent-native tools (`mcp/src/index.ts`, 5 tools)
+- [x] EIP-712 signed findings (per-finding signatures recorded on-chain)
 
 ### Tier 3: Moonshot (if time permits)
 
@@ -174,17 +174,19 @@ npm run dev
 
 ## Deployed Contracts
 
-**Mantle Sepolia 5003:**
+**Mantle Sepolia 5003** (see `contracts/deployments/5003.json` and `contracts/broadcast/`):
 
-- `AuditAttestation.sol`: `0x...` (TBD — Phase 1)
-- `GasAttestation.sol`: `0x...` (TBD — Phase 1)
+- `AuditAttestation.sol`: [`0xecc2d9Fe4fF73b5e0cE92659d5d825E7537D6a51`](https://sepolia.mantlescan.xyz/address/0xecc2d9Fe4fF73b5e0cE92659d5d825E7537D6a51)
+- `GasAttestation.sol`: [`0x5F01AE6f6faaA9517179533A3A75751A4c7AcdF1`](https://sepolia.mantlescan.xyz/address/0x5F01AE6f6faaA9517179533A3A75751A4c7AcdF1)
 
-Verify on: `https://sepolia.mantlescan.xyz`
+**ERC-8004 Registries (MantleShield-deployed on Mantle Sepolia):**
 
-**ERC-8004 Registries (Mantle Sepolia):**
+The canonical `0x8004…` ERC-8004 registries do not exist on Mantle Sepolia (`cast code` returns `0x`), so MantleShield deploys its own conforming registries and registers the agent (agentId `1`) in the same broadcast:
 
-- Identity Registry: `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`
-- Reputation Registry: `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63`
+- Identity Registry: [`0x880639241566931bEfD47195bD39678Fa1055c22`](https://sepolia.mantlescan.xyz/address/0x880639241566931bEfD47195bD39678Fa1055c22)
+- Reputation Registry: [`0x0902B4406DD784bD84DF02d1Bed9e66c90F7931D`](https://sepolia.mantlescan.xyz/address/0x0902B4406DD784bD84DF02d1Bed9e66c90F7931D)
+
+Live audit attestations (TS-signed EIP-712, verified on-chain) seeded at audits `#1`–`#9`; see `agent/scripts/seed-live-attest.ts`.
 
 ---
 
@@ -304,11 +306,6 @@ Claude will call `audit_contract` and `gas_profile` tools automatically.
 
 **Track:** AI DevTools (gas optimization + audit assistants)
 
-**Prizes Targeted:**
-- Track 5 First: $8,500
-- Grand Champion: $9,000
-- Best UI/UX: $3,000
-
 **Key Judge Alignments:**
 
 | Judge | Signal | Artifact |
@@ -329,38 +326,38 @@ Claude will call `audit_contract` and `gas_profile` tools automatically.
 - [x] Scaffold monorepo
 
 ### Phase 1: Deploy Contracts (Day 2)
-- [ ] Deploy `AuditAttestation.sol` → verify on explorer
-- [ ] Deploy `GasAttestation.sol` → verify
-- [ ] Register as ERC-8004 agent
-- [ ] Smoke test on-chain calls
+- [x] Deploy `AuditAttestation.sol` to Mantle Sepolia 5003
+- [x] Deploy `GasAttestation.sol`
+- [x] Deploy conforming ERC-8004 registries + register the agent (agentId 1)
+- [x] Smoke test on-chain calls (9 live TS-signed attestations, PoC verified on-chain)
 
 ### Phase 2: Audit Pipeline (Day 3)
-- [ ] Slither integration
-- [ ] Mantle gas rules engine
-- [ ] LLM synthesis (OpenRouter)
-- [ ] EIP-712 signing
-- [ ] IPFS pinning
+- [x] Slither integration
+- [x] Mantle gas rules engine
+- [x] LLM synthesis (OpenRouter)
+- [x] EIP-712 signing
+- [x] IPFS pinning
 
 ### Phase 3: PoC + Gas Profiler (Day 4)
-- [ ] PoC template system
-- [ ] Foundry test generation
-- [ ] Merkle tree construction
-- [ ] Gas benchmark deployment
-- [ ] On-chain anchoring
+- [x] PoC template system
+- [x] Foundry test generation
+- [x] Merkle tree construction (keccak256, parity-tested with contracts)
+- [x] Gas benchmark deployment
+- [x] On-chain anchoring
 
 ### Phase 4: Frontend (Day 5)
-- [ ] Audit form
-- [ ] Report viewer
-- [ ] Gas delta table
-- [ ] ERC-8004 card
-- [ ] Challenge UI
-- [ ] Vercel deploy
+- [x] Audit form
+- [x] Report viewer
+- [x] Gas delta table
+- [x] ERC-8004 card
+- [x] Challenge UI
+- [ ] Vercel deploy (pending contract deployment)
 
 ### Phase 5: CI/CD + MCP (Day 6)
-- [ ] GitHub Action
-- [ ] MCP server
-- [ ] CLI binary
-- [ ] Documentation
+- [x] GitHub Action
+- [x] MCP server
+- [x] CLI binary
+- [x] Documentation
 
 ### Phase 6: Polish (Day 7)
 - [ ] Demo video (2+ min)
@@ -390,10 +387,10 @@ Optional GPU backend for private audits via `TENCENT_CLOUD_*` env vars.
 
 ## Links
 
-- **Frontend**: `https://mantleshield.vercel.app` (TBD)
-- **GitHub**: `https://github.com/...` (TBD)
-- **Explorer**: `https://sepolia.mantlescan.xyz` (deployed contracts)
-- **IPFS**: `https://gateway.pinata.cloud/ipfs/` (reports)
+- **Frontend**: run locally with `cd web && npm run dev` (reads the deployed addresses from `web/.env.example`); Vercel deploy pending.
+- **AuditAttestation on MantleScan**: https://sepolia.mantlescan.xyz/address/0xecc2d9Fe4fF73b5e0cE92659d5d825E7537D6a51
+- **GasAttestation on MantleScan**: https://sepolia.mantlescan.xyz/address/0x5F01AE6f6faaA9517179533A3A75751A4c7AcdF1
+- **IPFS**: reports are content-addressed as CIDv1 (`ipfs://…`); pin via Pinata when `PINATA_JWT` is set.
 
 ---
 

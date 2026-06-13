@@ -1,0 +1,32 @@
+{
+  "name": "mantleshield",
+  "version": "0.1.0",
+  "description": "Mantle-native smart contract auditor with PoC generation, measured gas savings, and ERC-8004 reputation staking",
+  "private": true,
+  "workspaces": [
+    "agent",
+    "web",
+    "mcp"
+  ],
+  "scripts": {
+    "install-all": "npm install && cd contracts && forge install && cd .. && npm install",
+    "test": "npm run test --workspace agent && npm run test --workspace web && cd contracts && forge test",
+    "dev": "npm run dev --workspace agent & npm run dev --workspace web & npm run dev --workspace mcp",
+    "build": "npm run build --workspace agent && npm run build --workspace web && npm run build --workspace mcp && cd contracts && forge build",
+    "lint": "npm run lint --workspace web",
+    "type-check": "npm run type-check --workspace web && npm run build --workspace agent && npm run build --workspace mcp"
+  },
+  "keywords": [
+    "mantle",
+    "smart-contract",
+    "audit",
+    "security",
+    "gas-optimization",
+    "erc-8004",
+    "ai-devtools",
+    "foundry",
+    "solidity"
+  ],
+  "author": "MantleShield",
+  "license": "MIT"
+}

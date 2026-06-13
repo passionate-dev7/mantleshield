@@ -1,0 +1,53 @@
+
+!.env.example
+.cache/
+.DS_Store
+.env
+.env.*
+.env.*.local
+.env.local
+.env.prod
+.eslintcache
+.idea/
+.jest-cache
+.next/
+.nyc_output/
+.pnp
+.pnp.js
+.turbo/
+.vscode/
+*.log
+*.orig
+*.swo
+*.swp
+*.tmp
+*.tsbuildinfo
+*~
+# Build outputs
+# Cache
+# Dependencies
+# Environment variables (secrets)
+# Forge specific
+# IDE
+# Logs
+# OS
+# Temp
+# Testing
+artifacts/
+broadcast/
+build/
+cache/
+contracts/cache/
+contracts/lib/
+contracts/out/
+coverage/
+dist/
+lerna-debug.log*
+lib/forge-std
+lib/openzeppelin*
+node_modules/
+npm-debug.log*
+out/
+temp/
+yarn-debug.log*
+yarn-error.log*

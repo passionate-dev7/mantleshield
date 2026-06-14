@@ -24,27 +24,30 @@ function statusBadge(status: number) {
   const label = RED_TEAM_STATUS_LABELS[status] ?? 'Unknown';
   if (status === 2)
     return (
-      <span className="px-2 py-0.5 rounded text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200">
+      <span className="px-2 py-0.5 rounded text-xs font-mono font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
         Exploit confirmed on fork
       </span>
     );
   if (status === 3)
     return (
-      <span className="px-2 py-0.5 rounded text-xs font-semibold text-red-700 bg-red-50 border border-red-200">
-        False positive — slashed
+      <span className="px-2 py-0.5 rounded text-xs font-mono font-medium text-red-400 bg-red-500/10 border border-red-500/20">
+        False positive slashed
       </span>
     );
   if (status === 1)
     return (
-      <span className="px-2 py-0.5 rounded text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200">
-        Staked — awaiting fork verdict
+      <span className="px-2 py-0.5 rounded text-xs font-mono font-medium text-amber-400 bg-amber-500/10 border border-amber-500/20">
+        Staked awaiting fork verdict
       </span>
     );
-  return <span className="px-2 py-0.5 rounded text-xs text-gray-500 bg-gray-50 border border-gray-200">{label}</span>;
+  return (
+    <span className="px-2 py-0.5 rounded text-xs font-mono text-white/40 bg-white/[0.03] border border-white/[0.08]">
+      {label}
+    </span>
+  );
 }
 
-// The on-chain confirmed exploit attestation tx — minted when the fork runner called
-// confirmExploit() after reproducing the reentrancy drain at block 39933965.
+// The on-chain confirmed exploit attestation tx
 const CONFIRMED_EXPLOIT_TX = '0x875c44850d2f2add29b04ad7e00df8cf6856b79370220b13c060ca3870692ec4' as const;
 
 export default function RedTeamPage() {
@@ -90,9 +93,9 @@ export default function RedTeamPage() {
 
   if (!isRedTeamArenaDeployed) {
     return (
-      <div className="border border-amber-200 rounded-lg p-6 bg-amber-50">
-        <p className="text-sm font-semibold text-amber-800">RedTeamArena not configured</p>
-        <p className="text-xs text-amber-700 mt-1">
+      <div className="border border-amber-500/20 rounded-xl p-6 bg-amber-500/5">
+        <p className="text-sm font-medium text-amber-400">RedTeamArena not configured</p>
+        <p className="text-xs text-amber-400/60 mt-1">
           Set NEXT_PUBLIC_RED_TEAM_ARENA_ADDR in the frontend env.
         </p>
       </div>
@@ -100,11 +103,12 @@ export default function RedTeamPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 py-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Adversarial Red-Team Swarm</h1>
-        <p className="text-sm text-gray-500 mt-1 max-w-3xl">
+        <p className="text-red-500 text-xs font-mono uppercase tracking-widest mb-3">Red-Team Arena</p>
+        <h1 className="text-4xl font-semibold text-white mb-3">Adversarial Red-Team Swarm</h1>
+        <p className="text-sm text-white/40 max-w-3xl leading-relaxed">
           Staked ERC-8004 sub-agents claim exploits against audited contracts. A fork-exploit
           runner forks Mantle Sepolia at a live block, executes the real Foundry PoC against the
           deployed target, and mints an attestation only when the exploit reproduces and the gas
@@ -114,25 +118,25 @@ export default function RedTeamPage() {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="border border-gray-200 rounded-lg bg-white p-4">
-          <p className="text-2xl font-bold text-gray-900">{bounties.length}</p>
-          <p className="text-xs text-gray-500 mt-0.5">total bounties</p>
+        <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 hover:bg-white/[0.04] hover:border-white/[0.1] hover:-translate-y-[2px] transition">
+          <p className="text-2xl font-mono tabular-nums text-white">{bounties.length}</p>
+          <p className="text-xs text-white/40 mt-0.5">total bounties</p>
         </div>
-        <div className="border border-gray-200 rounded-lg bg-white p-4">
-          <p className="text-2xl font-bold text-emerald-600">{confirmed}</p>
-          <p className="text-xs text-gray-500 mt-0.5">exploits confirmed on fork</p>
+        <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 hover:bg-white/[0.04] hover:border-white/[0.1] hover:-translate-y-[2px] transition">
+          <p className="text-2xl font-mono tabular-nums text-emerald-400">{confirmed}</p>
+          <p className="text-xs text-white/40 mt-0.5">exploits confirmed on fork</p>
         </div>
-        <div className="border border-gray-200 rounded-lg bg-white p-4">
-          <p className="text-2xl font-bold text-red-600">{slashed}</p>
-          <p className="text-xs text-gray-500 mt-0.5">false positives slashed</p>
+        <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 hover:bg-white/[0.04] hover:border-white/[0.1] hover:-translate-y-[2px] transition">
+          <p className="text-2xl font-mono tabular-nums text-red-400">{slashed}</p>
+          <p className="text-xs text-white/40 mt-0.5">false positives slashed</p>
         </div>
-        <div className="border border-gray-200 rounded-lg bg-white p-4">
-          <p className="text-2xl font-bold text-mantle-700">{formatMNT(slashedPool)}</p>
-          <p className="text-xs text-gray-500 mt-0.5">in slashed pool</p>
+        <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 hover:bg-white/[0.04] hover:border-white/[0.1] hover:-translate-y-[2px] transition">
+          <p className="text-2xl font-mono tabular-nums text-white">{formatMNT(slashedPool)}</p>
+          <p className="text-xs text-white/40 mt-0.5">in slashed pool</p>
         </div>
       </div>
 
-      {/* Exploit Showcase — shown when a confirmed exploit exists on chain */}
+      {/* Exploit Showcase */}
       {!loading && !error && bounties.some((b) => b.status === 2) && (() => {
         const confirmedBounty = bounties.find((b) => b.status === 2)!;
         return (
@@ -150,39 +154,39 @@ export default function RedTeamPage() {
       })()}
 
       {/* Targets */}
-      <div className="border border-gray-200 rounded-lg bg-white p-4 text-sm">
-        <p className="font-semibold text-gray-900 mb-2">Live fork-exploit targets (Mantle Sepolia)</p>
+      <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 text-sm">
+        <p className="font-medium text-white/70 mb-3">Live fork-exploit targets (Mantle Sepolia)</p>
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <p className="text-xs text-gray-500">Vulnerable target (reentrancy)</p>
+            <p className="text-xs text-white/30">Vulnerable target (reentrancy)</p>
             <a
               href={EXPLORER_ADDR_URL(VULNERABLE_VAULT_ADDRESS)}
               target="_blank"
               rel="noreferrer"
-              className="font-mono text-xs text-mantle-700 hover:underline break-all"
+              className="font-mono text-xs text-red-400 hover:text-red-300 hover:underline break-all transition-colors"
             >
               {VULNERABLE_VAULT_ADDRESS}
             </a>
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-gray-500">Safe reference (fix proven by reverting attack)</p>
+            <p className="text-xs text-white/30">Safe reference (fix proven by reverting attack)</p>
             <a
               href={EXPLORER_ADDR_URL(SAFE_VAULT_ADDRESS)}
               target="_blank"
               rel="noreferrer"
-              className="font-mono text-xs text-mantle-700 hover:underline break-all"
+              className="font-mono text-xs text-emerald-400 hover:text-emerald-300 hover:underline break-all transition-colors"
             >
               {SAFE_VAULT_ADDRESS}
             </a>
           </div>
         </div>
-        <p className="text-xs text-gray-400 mt-3">
+        <p className="text-xs text-white/20 mt-3">
           Arena:{' '}
           <a
             href={EXPLORER_ADDR_URL(RED_TEAM_ARENA_ADDRESS)}
             target="_blank"
             rel="noreferrer"
-            className="font-mono text-mantle-700 hover:underline"
+            className="font-mono text-white/40 hover:text-white/70 hover:underline transition-colors"
           >
             {RED_TEAM_ARENA_ADDRESS}
           </a>{' '}
@@ -193,20 +197,20 @@ export default function RedTeamPage() {
       {loading && (
         <div className="space-y-3 animate-pulse">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-28 bg-gray-100 rounded-lg" />
+            <div key={i} className="h-28 bg-white/[0.02] rounded-xl" />
           ))}
         </div>
       )}
 
       {error && (
-        <div className="border border-red-200 rounded-lg p-6 bg-red-50">
-          <p className="text-sm text-red-700 font-semibold">Failed to load red-team arena</p>
-          <p className="text-xs text-red-600 mt-1">{error}</p>
+        <div className="border border-red-500/20 rounded-xl p-6 bg-red-500/5">
+          <p className="text-sm text-red-400 font-medium">Failed to load red-team arena</p>
+          <p className="text-xs text-red-400/60 mt-1">{error}</p>
         </div>
       )}
 
       {!loading && !error && bounties.length === 0 && (
-        <div className="text-center py-16 text-gray-500 border border-gray-200 rounded-lg bg-white">
+        <div className="text-center py-20 text-white/20 border border-white/[0.06] rounded-xl bg-white/[0.01]">
           <p className="text-lg font-medium mb-1">No exploit bounties yet</p>
           <p className="text-sm">Run the red-team seed to stake a claim and run the fork exploit.</p>
         </div>
@@ -216,29 +220,32 @@ export default function RedTeamPage() {
       {!loading && !error && bounties.length > 0 && (
         <div className="space-y-3">
           {bounties.map((b) => (
-            <div key={b.bountyId.toString()} className="border border-gray-200 rounded-lg bg-white p-4">
+            <div
+              key={b.bountyId.toString()}
+              className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 hover:bg-white/[0.04] hover:border-white/[0.1] hover:-translate-y-[2px] transition"
+            >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-gray-900">Bounty #{b.bountyId.toString()}</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium text-white">Bounty #{b.bountyId.toString()}</span>
                     {statusBadge(b.status)}
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-white/30 mt-1">
                     Audit #{b.auditId.toString()} · ERC-8004 agent #{b.agentId.toString()} ·{' '}
                     red-teamer{' '}
                     <a
                       href={EXPLORER_ADDR_URL(b.redTeamer)}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-mono text-mantle-700 hover:underline"
+                      className="font-mono text-white/50 hover:text-white/70 hover:underline transition-colors"
                     >
                       {truncateAddress(b.redTeamer)}
                     </a>
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-gray-900">{formatMNT(minStake)}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm font-mono tabular-nums text-white">{formatMNT(minStake)}</p>
+                  <p className="text-xs text-white/30">
                     {b.status === 2
                       ? 'stake returned'
                       : b.status === 3
@@ -252,22 +259,22 @@ export default function RedTeamPage() {
               {b.status === 2 && (
                 <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                   <div>
-                    <p className="text-xs text-gray-500">Fork block</p>
-                    <p className="font-mono text-gray-900">{b.forkBlock.toString()}</p>
+                    <p className="text-xs text-white/30">Fork block</p>
+                    <p className="font-mono tabular-nums text-white/70">{b.forkBlock.toString()}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Measured exploit gas</p>
-                    <p className="font-mono text-emerald-700 font-semibold">
+                    <p className="text-xs text-white/30">Measured exploit gas</p>
+                    <p className="font-mono tabular-nums text-emerald-400 font-medium">
                       {b.gasUsedExploit.toLocaleString()}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Claimed gas</p>
-                    <p className="font-mono text-gray-700">{b.claimedGas.toLocaleString()}</p>
+                    <p className="text-xs text-white/30">Claimed gas</p>
+                    <p className="font-mono tabular-nums text-white/60">{b.claimedGas.toLocaleString()}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Safe path</p>
-                    <p className="font-mono text-gray-900">
+                    <p className="text-xs text-white/30">Safe path</p>
+                    <p className="font-mono text-white/70">
                       {b.safePathReverted ? 'reverts (fix valid)' : 'not proven'}
                     </p>
                   </div>
@@ -275,18 +282,18 @@ export default function RedTeamPage() {
               )}
 
               {/* Proof hashes */}
-              <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-500 space-y-1">
+              <div className="mt-3 pt-3 border-t border-white/[0.04] text-xs text-white/30 space-y-1">
                 <p>
                   PoC leaf:{' '}
-                  <span className="font-mono text-gray-700">{truncateHash(b.pocLeaf)}</span>
+                  <span className="font-mono text-white/50">{truncateHash(b.pocLeaf)}</span>
                 </p>
                 {b.forkRunHash !==
                   '0x0000000000000000000000000000000000000000000000000000000000000000' && (
                   <p>
                     Fork-run proof:{' '}
-                    <span className="font-mono text-gray-700">{truncateHash(b.forkRunHash)}</span>
+                    <span className="font-mono text-white/50">{truncateHash(b.forkRunHash)}</span>
                     {b.verdictTimestamp > 0n && (
-                      <span className="text-gray-400"> · {formatTimestamp(b.verdictTimestamp)}</span>
+                      <span className="text-white/20"> · {formatTimestamp(b.verdictTimestamp)}</span>
                     )}
                   </p>
                 )}
@@ -298,27 +305,27 @@ export default function RedTeamPage() {
 
       {/* Event feed */}
       {!loading && events.length > 0 && (
-        <div className="border border-gray-200 rounded-lg bg-white">
-          <div className="px-4 py-3 border-b border-gray-100">
-            <p className="font-semibold text-gray-900 text-sm">On-chain event feed</p>
+        <div className="bg-white/[0.01] border border-white/[0.06] rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-white/[0.06]">
+            <p className="font-medium text-white/70 text-sm">On-chain event feed</p>
           </div>
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-white/[0.04]">
             {events.map((e, i) => (
               <a
                 key={`${e.txHash}-${i}`}
                 href={EXPLORER_TX_URL(e.txHash)}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-between px-4 py-2.5 hover:bg-gray-50 text-sm"
+                className="flex items-center justify-between px-4 py-2.5 hover:bg-white/[0.02] text-sm transition-colors"
               >
                 <div className="flex items-center gap-2">
                   <span
                     className={
                       e.kind === 'confirmed'
-                        ? 'text-emerald-600 font-medium'
+                        ? 'text-emerald-400 font-medium'
                         : e.kind === 'false-positive'
-                        ? 'text-red-600 font-medium'
-                        : 'text-amber-600 font-medium'
+                        ? 'text-red-400 font-medium'
+                        : 'text-amber-400 font-medium'
                     }
                   >
                     {e.kind === 'confirmed'
@@ -327,7 +334,7 @@ export default function RedTeamPage() {
                       ? 'False positive slashed'
                       : 'Exploit staked'}
                   </span>
-                  <span className="text-gray-500">
+                  <span className="text-white/30">
                     bounty #{e.bountyId.toString()} · agent #{e.agentId.toString()}
                     {e.kind === 'confirmed' && e.gasUsedExploit != null && (
                       <span> · {e.gasUsedExploit.toLocaleString()} gas @ block {e.forkBlock?.toString()}</span>
@@ -337,7 +344,7 @@ export default function RedTeamPage() {
                     )}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-mantle-700">{truncateHash(e.txHash)}</span>
+                <span className="font-mono text-xs text-white/30">{truncateHash(e.txHash)}</span>
               </a>
             ))}
           </div>

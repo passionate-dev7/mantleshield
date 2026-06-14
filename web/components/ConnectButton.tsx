@@ -12,12 +12,12 @@ export function ConnectButton() {
   if (isConnected && address) {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-500 font-mono hidden sm:block">
+        <span className="text-xs text-white/40 hidden sm:block" style={{ fontFamily: 'var(--font-geist-mono), monospace' }}>
           {truncateAddress(address)}
         </span>
         <button
           onClick={() => disconnect()}
-          className="text-xs text-gray-500 hover:text-gray-800 border border-gray-200 rounded px-2 py-1 transition-colors"
+          className="text-xs text-white/30 hover:text-white/60 border border-white/10 hover:border-white/20 rounded px-2 py-1 transition-colors"
         >
           Disconnect
         </button>
@@ -29,9 +29,9 @@ export function ConnectButton() {
     <button
       onClick={() => connect({ connector: injected() })}
       disabled={isPending}
-      className="text-sm font-medium px-3 py-1.5 rounded bg-mantle-600 text-white hover:bg-mantle-700 transition-colors disabled:opacity-50"
+      className="text-sm font-medium px-4 py-1.5 rounded-md bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50"
     >
-      {isPending ? 'Connecting…' : 'Connect Wallet'}
+      {isPending ? 'Connecting...' : 'Connect Wallet'}
     </button>
   );
 }

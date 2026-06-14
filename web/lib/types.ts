@@ -21,18 +21,18 @@ export const SEVERITY_ORDER: Record<SeverityLevel, number> = {
 };
 
 export const SEVERITY_COLORS: Record<SeverityLevel, string> = {
-  CRITICAL: 'text-red-600 bg-red-50 border-red-200',
-  HIGH: 'text-orange-600 bg-orange-50 border-orange-200',
-  MEDIUM: 'text-yellow-700 bg-yellow-50 border-yellow-200',
-  LOW: 'text-green-700 bg-green-50 border-green-200',
-  INFO: 'text-blue-600 bg-blue-50 border-blue-200',
+  CRITICAL: 'text-red-400 bg-red-500/10 border-red-500/20',
+  HIGH: 'text-orange-400 bg-orange-500/10 border-orange-500/20',
+  MEDIUM: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+  LOW: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+  INFO: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
 };
 
 export const SEVERITY_DOT: Record<SeverityLevel, string> = {
   CRITICAL: 'bg-red-500',
   HIGH: 'bg-orange-500',
-  MEDIUM: 'bg-yellow-500',
-  LOW: 'bg-green-500',
+  MEDIUM: 'bg-amber-500',
+  LOW: 'bg-emerald-500',
   INFO: 'bg-blue-500',
 };
 
@@ -98,7 +98,7 @@ export interface RepFeedbackEvent {
   blockNumber: bigint;
 }
 
-// ── RedTeamArena ───────────────────────────────────────────────────────────────
+// RedTeamArena
 
 export type RedTeamStatus = 'None' | 'Staked' | 'Confirmed' | 'FalsePositive';
 

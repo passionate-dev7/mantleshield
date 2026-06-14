@@ -40,19 +40,20 @@ export default function ExplorerPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 py-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Audit Explorer</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            All on-chain attestations from MantleShield — Mantle Sepolia 5003
+          <p className="text-red-500 text-xs font-mono uppercase tracking-widest mb-3">On-chain Registry</p>
+          <h1 className="text-4xl font-semibold text-white">Audit Explorer</h1>
+          <p className="text-sm text-white/40 mt-1">
+            All on-chain attestations from MantleShield / Mantle Sepolia 5003
           </p>
         </div>
         {auditCount != null && (
           <div className="text-right">
-            <p className="text-2xl font-bold text-mantle-700">{auditCount.toString()}</p>
-            <p className="text-xs text-gray-500">total audits</p>
+            <p className="text-3xl font-mono tabular-nums text-white">{auditCount.toString()}</p>
+            <p className="text-xs text-white/30 mt-0.5">total audits</p>
           </div>
         )}
       </div>
@@ -61,30 +62,30 @@ export default function ExplorerPage() {
       {loading && (
         <div className="space-y-3 animate-pulse">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-16 bg-gray-100 rounded-lg" />
+            <div key={i} className="h-16 bg-white/[0.02] rounded-xl" />
           ))}
         </div>
       )}
 
       {error && (
-        <div className="border border-red-200 rounded-lg p-6 bg-red-50">
-          <p className="text-sm text-red-700 font-semibold">Failed to load attestations</p>
-          <p className="text-xs text-red-600 mt-1">{error}</p>
-          <p className="text-xs text-red-500 mt-2">
+        <div className="border border-red-500/20 rounded-xl p-6 bg-red-500/5">
+          <p className="text-sm text-red-400 font-medium">Failed to load attestations</p>
+          <p className="text-xs text-red-400/60 mt-1">{error}</p>
+          <p className="text-xs text-red-400/40 mt-2">
             Ensure NEXT_PUBLIC_AUDIT_ATTESTATION_ADDR and NEXT_PUBLIC_DEPLOY_BLOCK_NUMBER are set in .env.local
           </p>
         </div>
       )}
 
       {!loading && !error && events.length === 0 && (
-        <div className="text-center py-20 text-gray-500 border border-gray-200 rounded-lg bg-white">
+        <div className="text-center py-20 text-white/20 border border-white/[0.06] rounded-xl bg-white/[0.01]">
           <p className="text-lg font-medium mb-2">No audits found</p>
           <p className="text-sm">
             Deploy contracts and run the first audit to see results here.
           </p>
           <Link
             href="/"
-            className="mt-4 inline-block text-sm text-mantle-600 hover:underline"
+            className="mt-4 inline-block text-sm text-red-400 hover:text-red-300 transition-colors"
           >
             Run an audit
           </Link>
@@ -92,26 +93,44 @@ export default function ExplorerPage() {
       )}
 
       {!loading && events.length > 0 && (
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        <div className="bg-white/[0.01] border border-white/[0.06] rounded-xl overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50">
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              <tr className="border-b border-white/[0.06] bg-white/[0.02]">
+                <th
+                  className="text-left px-4 py-3 text-xs text-white/30 uppercase tracking-wide"
+                  style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+                >
                   Audit ID
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th
+                  className="text-left px-4 py-3 text-xs text-white/30 uppercase tracking-wide"
+                  style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+                >
                   Target
                 </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th
+                  className="text-left px-4 py-3 text-xs text-white/30 uppercase tracking-wide"
+                  style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+                >
                   Auditor
                 </th>
-                <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th
+                  className="text-center px-4 py-3 text-xs text-white/30 uppercase tracking-wide"
+                  style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+                >
                   Risk
                 </th>
-                <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th
+                  className="text-center px-4 py-3 text-xs text-white/30 uppercase tracking-wide"
+                  style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+                >
                   PoC root
                 </th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th
+                  className="text-right px-4 py-3 text-xs text-white/30 uppercase tracking-wide"
+                  style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+                >
                   Tx
                 </th>
               </tr>
@@ -124,42 +143,42 @@ export default function ExplorerPage() {
                 return (
                   <tr
                     key={evt.auditId.toString()}
-                    className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
+                    className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors"
                   >
                     <td className="px-4 py-3">
                       <Link
                         href={`/audit/${evt.auditId.toString()}`}
-                        className="font-mono text-mantle-600 hover:text-mantle-800 font-semibold"
+                        className="font-mono text-red-400 hover:text-red-300 font-medium transition-colors"
                       >
                         #{evt.auditId.toString()}
                       </Link>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="font-mono text-xs text-gray-600">
+                      <span className="font-mono text-xs text-white/40">
                         {truncateHash(evt.targetHash)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="font-mono text-xs text-gray-600">
+                      <span className="font-mono text-xs text-white/40">
                         {truncateAddress(evt.auditor)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex flex-col items-center gap-0.5">
-                        <span className={`text-sm font-bold ${color}`}>{evt.riskScore}</span>
-                        <span className={`text-xs ${color}`}>{label.replace(' Risk', '')}</span>
+                        <span className={`text-sm font-mono tabular-nums font-medium ${color}`}>{evt.riskScore}</span>
+                        <span className={`text-xs ${color} opacity-70`}>{label.replace(' Risk', '')}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-center">
                       {hasPoc ? (
                         <span
                           title={evt.pocRoot}
-                          className="text-xs text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 font-medium cursor-help"
+                          className="text-xs text-white/50 bg-white/[0.03] px-2 py-0.5 rounded border border-white/[0.08] font-mono cursor-help"
                         >
                           {truncateHash(evt.pocRoot, 6)}
                         </span>
                       ) : (
-                        <span className="text-xs text-gray-400">—</span>
+                        <span className="text-xs text-white/20">-</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -168,12 +187,12 @@ export default function ExplorerPage() {
                           href={EXPLORER_TX_URL(evt.txHash)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-mono text-xs text-mantle-600 hover:text-mantle-800 underline"
+                          className="font-mono text-xs text-white/40 hover:text-white/70 underline transition-colors"
                         >
                           {truncateHash(evt.txHash, 6)}
                         </a>
                       ) : (
-                        <span className="text-xs text-gray-400">—</span>
+                        <span className="text-xs text-white/20">-</span>
                       )}
                     </td>
                   </tr>

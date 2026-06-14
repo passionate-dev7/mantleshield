@@ -24,9 +24,7 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
 
   function submit() {
     const feedbackHash = keccak256(toBytes(feedbackText || tag));
-    // Pass an empty string when there is no pinned feedback URI. A fabricated
-    // timestamp URI (ipfs://feedback/1718305200000) is not a real CID and
-    // undermines the tamper-evident claim when inspected on-chain.
+    // Pass an empty string when there is no pinned feedback URI.
     writeContract({
       address: REPUTATION_REGISTRY_ADDRESS,
       abi: REPUTATION_REGISTRY_ABI,
@@ -44,7 +42,7 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
 
   if (!isConnected) {
     return (
-      <span className="text-xs text-gray-400">Connect wallet to give feedback</span>
+      <span className="text-xs text-white/30 font-mono">Connect wallet to give feedback</span>
     );
   }
 
@@ -54,9 +52,9 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
         href={EXPLORER_TX_URL(hash)}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-xs text-green-700 underline"
+        className="text-xs text-emerald-400 hover:text-emerald-300 underline transition-colors"
       >
-        Feedback submitted — view tx
+        Feedback submitted - view tx
       </a>
     );
   }
@@ -67,16 +65,16 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
         <button
           type="button"
           onClick={() => setShowForm(true)}
-          className="text-sm font-medium px-3 py-1.5 rounded border border-mantle-300 text-mantle-700 hover:bg-mantle-50 transition-colors"
+          className="text-sm font-medium px-3 py-1.5 rounded-md bg-transparent border border-white/10 hover:border-white/20 text-white/70 hover:text-white transition-colors"
         >
           Give feedback on-chain
         </button>
       ) : (
-        <div className="border border-gray-200 rounded-lg p-4 space-y-3 bg-white">
-          <p className="text-xs font-semibold text-gray-700">Rate this audit (ERC-8004 reputation)</p>
+        <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 space-y-3">
+          <p className="text-xs font-medium text-white/60">Rate this audit (ERC-8004 reputation)</p>
 
           <div className="space-y-1">
-            <label className="text-xs text-gray-500">Score (-10 to +10)</label>
+            <label className="text-xs text-white/30">Score (-10 to +10)</label>
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -84,24 +82,24 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
                 max={10}
                 value={score}
                 onChange={(e) => setScore(Number(e.target.value))}
-                className="flex-1"
+                className="flex-1 accent-red-500"
               />
-              <span className="text-sm font-semibold w-6 text-center">{score}</span>
+              <span className="text-sm font-mono tabular-nums text-white/70 w-6 text-center">{score}</span>
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs text-gray-500">Tag</label>
+            <label className="text-xs text-white/30">Tag</label>
             <div className="flex flex-wrap gap-1.5">
               {TAGS.map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setTag(t)}
-                  className={`text-xs px-2 py-0.5 rounded border transition-colors ${
+                  className={`text-xs px-2 py-0.5 rounded border transition-colors font-mono ${
                     tag === t
-                      ? 'bg-mantle-600 text-white border-mantle-600'
-                      : 'text-gray-600 border-gray-200 hover:border-mantle-300'
+                      ? 'bg-red-600 text-white border-red-600'
+                      : 'text-white/40 border-white/[0.08] hover:border-white/[0.2] hover:text-white/70'
                   }`}
                 >
                   {t}
@@ -111,12 +109,12 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs text-gray-500">Notes (optional)</label>
+            <label className="text-xs text-white/30">Notes (optional)</label>
             <textarea
               value={feedbackText}
               onChange={(e) => setFeedbackText(e.target.value)}
-              placeholder="Any specific observations about this audit…"
-              className="w-full text-xs border border-gray-200 rounded p-2 resize-none h-16 focus:outline-none focus:ring-1 focus:ring-mantle-400"
+              placeholder="Any specific observations about this audit..."
+              className="w-full text-xs border border-white/[0.08] rounded-lg p-2 resize-none h-16 focus:outline-none focus:ring-1 focus:ring-red-500/30 bg-black/40 text-white/60 placeholder-white/20"
             />
           </div>
 
@@ -125,19 +123,19 @@ export function FeedbackButton({ agentId }: FeedbackButtonProps) {
               type="button"
               onClick={submit}
               disabled={isPending || isConfirming}
-              className="text-xs bg-mantle-600 text-white rounded px-3 py-1.5 hover:bg-mantle-700 transition-colors disabled:opacity-50 font-medium"
+              className="text-xs bg-red-600 hover:bg-red-700 text-white rounded-md px-3 py-1.5 transition-colors disabled:opacity-50 font-medium"
             >
-              {isPending || isConfirming ? 'Submitting…' : 'Submit feedback'}
+              {isPending || isConfirming ? 'Submitting...' : 'Submit feedback'}
             </button>
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="text-xs text-gray-500 hover:text-gray-800"
+              className="text-xs text-white/30 hover:text-white/60 px-2 py-1.5 transition-colors"
             >
               Cancel
             </button>
           </div>
-          {error && <p className="text-xs text-red-600">{error.message}</p>}
+          {error && <p className="text-xs text-red-400">{error.message}</p>}
         </div>
       )}
     </div>

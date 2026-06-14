@@ -17,6 +17,17 @@ export function RiskScoreRing({ score, className }: RiskScoreRingProps) {
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clampedScore / 100) * circumference;
 
+  const strokeColor =
+    score >= 80
+      ? '#f87171'   // red-400
+      : score >= 60
+      ? '#fb923c'   // orange-400
+      : score >= 40
+      ? '#fbbf24'   // amber-400
+      : score >= 20
+      ? '#34d399'   // emerald-400
+      : '#60a5fa';  // blue-400
+
   return (
     <div className={cn('flex flex-col items-center gap-1', className)}>
       <div className="relative" style={{ width: size, height: size }}>
@@ -27,7 +38,7 @@ export function RiskScoreRing({ score, className }: RiskScoreRingProps) {
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#e5e7eb"
+            stroke="rgba(255,255,255,0.06)"
             strokeWidth={strokeWidth}
           />
           {/* Progress */}
@@ -36,17 +47,7 @@ export function RiskScoreRing({ score, className }: RiskScoreRingProps) {
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke={
-              score >= 80
-                ? '#dc2626'
-                : score >= 60
-                ? '#ea580c'
-                : score >= 40
-                ? '#ca8a04'
-                : score >= 20
-                ? '#16a34a'
-                : '#2563eb'
-            }
+            stroke={strokeColor}
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -56,10 +57,14 @@ export function RiskScoreRing({ score, className }: RiskScoreRingProps) {
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className={cn('text-xl font-bold', color)}>{score}</span>
+          <span
+            className={cn('text-xl font-mono tabular-nums font-medium', color)}
+          >
+            {score}
+          </span>
         </div>
       </div>
-      <p className={cn('text-xs font-medium', color)}>{label}</p>
+      <p className={cn('text-xs font-mono', color, 'opacity-70')}>{label}</p>
     </div>
   );
 }

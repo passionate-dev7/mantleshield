@@ -46,7 +46,6 @@ export default function AuditPage() {
       if (data.auditId) {
         setSubmittedId(data.auditId);
       } else if (data.jobId) {
-        // Long-running job — redirect to explorer with a notice
         setSubmittedId(data.jobId);
       }
     } catch (err) {
@@ -57,40 +56,22 @@ export default function AuditPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 py-8">
       {/* Hero */}
-      <div className="rounded-xl bg-gradient-to-br from-mantle-700 to-mantle-900 text-white px-8 py-10">
-        <h1 className="text-3xl font-bold tracking-tight mb-3">
-          Smart Contract Auditor for Mantle
-        </h1>
-        <p className="text-mantle-200 max-w-2xl leading-relaxed">
-          The only Mantle-aware auditor that generates runnable Foundry PoC exploits per finding,
-          measures real EigenDA gas savings on-chain, and bonds every verdict to an ERC-8004 reputation stake.
+      <div className="pb-2">
+        <p className="text-red-500 text-xs font-mono uppercase tracking-widest mb-4">Mantle Security</p>
+        <h1 className="text-6xl font-semibold text-white leading-[1.1] mb-6">MantleShield</h1>
+        <p className="text-lg text-white/40 max-w-xl leading-relaxed mb-10">
+          Proves exploits on a live Mantle fork. Gas deltas measured, not estimated. ERC-8004 reputation at stake.
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          {[
-            'Runnable PoC exploits',
-            'Measured gas delta on Mantle',
-            'ERC-8004 reputation staking',
-            '20 Mantle-specific rules',
-            'EIP-712 signed findings',
-          ].map((f) => (
-            <span
-              key={f}
-              className="text-xs font-medium px-2.5 py-1 bg-white/10 rounded-full border border-white/20"
-            >
-              {f}
-            </span>
-          ))}
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Audit form */}
         <div className="lg:col-span-3">
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="bg-white border border-gray-200 rounded-lg p-5">
-              <label className="block text-sm font-semibold text-gray-800 mb-3">
+            <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-5">
+              <label className="block text-sm font-medium text-white/70 mb-3">
                 Paste your Solidity contract
               </label>
               <textarea
@@ -98,25 +79,26 @@ export default function AuditPage() {
                 onChange={(e) => setSource(e.target.value)}
                 placeholder={PLACEHOLDER}
                 rows={16}
-                className="w-full font-mono text-xs border border-gray-200 rounded p-3 resize-none focus:outline-none focus:ring-2 focus:ring-mantle-400 bg-gray-50 leading-relaxed"
+                className="w-full text-xs border border-white/[0.08] rounded-lg p-3 resize-none focus:outline-none focus:ring-1 focus:ring-red-500/50 bg-black/40 leading-relaxed text-white/70 placeholder-white/20"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
               />
               <div className="mt-3 flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => setSource(PLACEHOLDER)}
-                  className="text-xs text-gray-500 hover:text-gray-800 underline"
+                  className="text-xs text-white/30 hover:text-white/60 underline transition-colors"
                 >
                   Load example contract
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || !source.trim()}
-                  className="px-5 py-2 bg-mantle-600 text-white text-sm font-semibold rounded hover:bg-mantle-700 transition-colors disabled:opacity-50"
+                  className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-md transition-colors disabled:opacity-50"
                 >
                   {submitting ? (
                     <span className="flex items-center gap-2">
                       <span className="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Auditing…
+                      Auditing...
                     </span>
                   ) : (
                     'Run Audit'
@@ -126,20 +108,20 @@ export default function AuditPage() {
             </div>
 
             {apiError && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <p className="text-sm font-semibold text-red-700">Audit failed</p>
-                <p className="text-xs text-red-600 mt-1">{apiError}</p>
+              <div className="bg-red-500/5 border border-red-500/20 rounded-xl p-4">
+                <p className="text-sm font-medium text-red-400">Audit failed</p>
+                <p className="text-xs text-red-400/70 mt-1">{apiError}</p>
               </div>
             )}
 
             {submittedId && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                <p className="text-sm font-semibold text-green-800">Audit submitted</p>
-                <p className="text-xs text-green-700 mt-1">
+              <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4">
+                <p className="text-sm font-medium text-emerald-400">Audit submitted</p>
+                <p className="text-xs text-emerald-400/70 mt-1">
                   Audit ID:{' '}
                   <Link
                     href={`/audit/${submittedId}`}
-                    className="font-mono underline hover:text-green-900"
+                    className="font-mono underline hover:text-emerald-300 transition-colors"
                   >
                     {submittedId}
                   </Link>
@@ -149,91 +131,89 @@ export default function AuditPage() {
           </form>
         </div>
 
-        {/* How it works */}
+        {/* How it works + sidebar */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="bg-white border border-gray-200 rounded-lg p-5">
-            <h2 className="text-sm font-semibold text-gray-800 mb-4">How it works</h2>
+          <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-5 hover:bg-white/[0.04] hover:border-white/[0.1] hover:-translate-y-[2px] transition">
+            <h2 className="text-sm font-medium text-white mb-4">How it works</h2>
             <ol className="space-y-3">
               {[
                 {
-                  n: '1',
+                  n: '01',
                   title: 'Static analysis',
                   detail: 'Slither + 20 Mantle-specific rules (15 gas + 5 EigenDA DA rules)',
                 },
                 {
-                  n: '2',
+                  n: '02',
                   title: 'LLM synthesis',
                   detail: 'OpenRouter multi-model. Never produces clean pass on tool failure.',
                 },
                 {
-                  n: '3',
+                  n: '03',
                   title: 'PoC generation',
                   detail: 'Foundry test per CRITICAL/HIGH finding. Merkle root anchored on-chain.',
                 },
                 {
-                  n: '4',
+                  n: '04',
                   title: 'Gas profiling',
                   detail: 'Benchmark pairs deployed to Mantle Sepolia. Savings measured, not estimated.',
                 },
                 {
-                  n: '5',
+                  n: '05',
                   title: 'On-chain attestation',
                   detail: 'IPFS report pinned. Verdict + EIP-712 signature recorded on Mantle.',
                 },
                 {
-                  n: '6',
+                  n: '06',
                   title: 'Reputation stake',
                   detail: 'Agent wagers ERC-8004 rep on each finding. Auto-slashed on false-positive.',
                 },
               ].map(({ n, title, detail }) => (
                 <li key={n} className="flex gap-3 text-sm">
-                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-mantle-100 text-mantle-700 text-xs font-bold flex items-center justify-center">
-                    {n}
-                  </span>
+                  <span className="flex-shrink-0 text-red-500 font-mono text-xs tabular-nums pt-0.5">{n}</span>
                   <div>
-                    <span className="font-medium text-gray-800">{title}:</span>{' '}
-                    <span className="text-gray-500 text-xs">{detail}</span>
+                    <span className="font-medium text-white/80">{title}:</span>{' '}
+                    <span className="text-white/40 text-xs">{detail}</span>
                   </div>
                 </li>
               ))}
             </ol>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-lg p-5">
-            <h2 className="text-sm font-semibold text-gray-800 mb-3">Quick links</h2>
-            <div className="space-y-2 text-sm">
+          <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-5 hover:bg-white/[0.04] hover:border-white/[0.1] hover:-translate-y-[2px] transition">
+            <h2 className="text-sm font-medium text-white mb-3">Quick links</h2>
+            <div className="space-y-0 text-sm">
               <Link
                 href="/explorer"
-                className="flex items-center justify-between text-gray-600 hover:text-mantle-700 py-1.5 border-b border-gray-50"
+                className="flex items-center justify-between text-white/40 hover:text-white py-2 border-b border-white/[0.04] transition-colors"
               >
                 <span>Browse public audits</span>
-                <span className="text-gray-400">→</span>
+                <span className="text-white/20">→</span>
               </Link>
               <Link
                 href="/agent"
-                className="flex items-center justify-between text-gray-600 hover:text-mantle-700 py-1.5 border-b border-gray-50"
+                className="flex items-center justify-between text-white/40 hover:text-white py-2 border-b border-white/[0.04] transition-colors"
               >
                 <span>Agent ERC-8004 identity</span>
-                <span className="text-gray-400">→</span>
+                <span className="text-white/20">→</span>
               </Link>
               <a
                 href="https://sepolia.mantlescan.xyz"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between text-gray-600 hover:text-mantle-700 py-1.5"
+                className="flex items-center justify-between text-white/40 hover:text-white py-2 transition-colors"
               >
                 <span>Mantle Sepolia explorer</span>
-                <span className="text-gray-400">↗</span>
+                <span className="text-white/20">↗</span>
               </a>
             </div>
           </div>
 
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-xs text-amber-800">
-            <p className="font-semibold mb-1">EigenDA gas model</p>
+          <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 text-xs text-white/40">
+            <p className="font-medium text-white/60 mb-1">EigenDA gas model</p>
             <p className="leading-relaxed">
               On Mantle, L1 data posting dominates (~90% of tx cost). Calldata bytes posted to EigenDA
               cost significantly more than L2 execution. MantleShield applies 20 rules calibrated to
-              this model — competitors calibrate for Ethereum mainnet.
+              this model. Competitors calibrate for Ethereum mainnet.
             </p>
           </div>
         </div>

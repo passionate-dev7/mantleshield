@@ -13,14 +13,14 @@ interface GasDeltaTableProps {
 export function GasDeltaTable({ records, totalSavedMNT, loading }: GasDeltaTableProps) {
   if (loading) {
     return (
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-          <h3 className="text-sm font-semibold text-gray-700">Gas Benchmarks (Measured on Mantle Sepolia)</h3>
+      <div className="bg-white/[0.01] border border-white/[0.06] rounded-xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-white/[0.06]">
+          <h3 className="text-sm font-medium text-white/70">Gas Benchmarks (Measured on Mantle Sepolia)</h3>
         </div>
         <div className="p-4">
           <div className="animate-pulse space-y-2">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-10 bg-gray-100 rounded" />
+              <div key={i} className="h-10 bg-white/[0.02] rounded-lg" />
             ))}
           </div>
         </div>
@@ -30,11 +30,11 @@ export function GasDeltaTable({ records, totalSavedMNT, loading }: GasDeltaTable
 
   if (!records.length) {
     return (
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-          <h3 className="text-sm font-semibold text-gray-700">Gas Benchmarks (Measured on Mantle Sepolia)</h3>
+      <div className="bg-white/[0.01] border border-white/[0.06] rounded-xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-white/[0.06]">
+          <h3 className="text-sm font-medium text-white/70">Gas Benchmarks (Measured on Mantle Sepolia)</h3>
         </div>
-        <div className="p-6 text-center text-sm text-gray-500">
+        <div className="p-6 text-center text-sm text-white/20">
           No gas benchmarks recorded for this audit.
         </div>
       </div>
@@ -42,14 +42,14 @@ export function GasDeltaTable({ records, totalSavedMNT, loading }: GasDeltaTable
   }
 
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden">
-      <div className="px-4 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-700">
+    <div className="bg-white/[0.01] border border-white/[0.06] rounded-xl overflow-hidden">
+      <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+        <h3 className="text-sm font-medium text-white/70">
           Gas Benchmarks
-          <span className="ml-1.5 text-xs font-normal text-gray-500">measured on Mantle Sepolia — not estimated</span>
+          <span className="ml-1.5 text-xs font-normal text-white/30">measured on Mantle Sepolia, not estimated</span>
         </h3>
         {totalSavedMNT != null && totalSavedMNT > 0n && (
-          <span className="text-xs font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded border border-green-200">
+          <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
             Total: {formatMNT(totalSavedMNT)} saved
           </span>
         )}
@@ -57,15 +57,55 @@ export function GasDeltaTable({ records, totalSavedMNT, loading }: GasDeltaTable
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50">
-              <th className="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Rule</th>
-              <th className="text-left px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Suggestion</th>
-              <th className="text-right px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Original gas</th>
-              <th className="text-right px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Optimized</th>
-              <th className="text-right px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Saved %</th>
-              <th className="text-right px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">MNT / 1k calls</th>
-              <th className="text-center px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">DA layers</th>
-              <th className="text-center px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Proof</th>
+            <tr className="border-b border-white/[0.06] bg-white/[0.01]">
+              <th
+                className="text-left px-4 py-2 text-xs text-white/30 uppercase tracking-wide"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+              >
+                Rule
+              </th>
+              <th
+                className="text-left px-4 py-2 text-xs text-white/30 uppercase tracking-wide"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+              >
+                Suggestion
+              </th>
+              <th
+                className="text-right px-4 py-2 text-xs text-white/30 uppercase tracking-wide"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+              >
+                Original gas
+              </th>
+              <th
+                className="text-right px-4 py-2 text-xs text-white/30 uppercase tracking-wide"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+              >
+                Optimized
+              </th>
+              <th
+                className="text-right px-4 py-2 text-xs text-white/30 uppercase tracking-wide"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+              >
+                Saved %
+              </th>
+              <th
+                className="text-right px-4 py-2 text-xs text-white/30 uppercase tracking-wide"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+              >
+                MNT / 1k calls
+              </th>
+              <th
+                className="text-center px-4 py-2 text-xs text-white/30 uppercase tracking-wide"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+              >
+                DA layers
+              </th>
+              <th
+                className="text-center px-4 py-2 text-xs text-white/30 uppercase tracking-wide"
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+              >
+                Proof
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -76,37 +116,40 @@ export function GasDeltaTable({ records, totalSavedMNT, loading }: GasDeltaTable
               const hasAfter = record.optimizedTxHash !== '0x0000000000000000000000000000000000000000000000000000000000000000';
 
               return (
-                <tr key={recordId.toString()} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+                <tr key={recordId.toString()} className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors">
                   <td className="px-4 py-3">
-                    <span className="font-mono text-xs bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded">
+                    <span
+                      className="text-xs bg-white/[0.03] text-white/50 border border-white/[0.08] px-1.5 py-0.5 rounded"
+                      style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
+                    >
                       {record.ruleId || `#${recordId}`}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="text-xs text-gray-700 max-w-xs">{record.suggestion}</p>
+                    <p className="text-xs text-white/50 max-w-xs">{record.suggestion}</p>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <span className="font-mono text-xs text-gray-600">
+                    <span className="font-mono tabular-nums text-xs text-white/40">
                       {record.originalGas.toLocaleString()}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <span className="font-mono text-xs text-green-700">
+                    <span className="font-mono tabular-nums text-xs text-emerald-400">
                       {record.optimizedGas.toLocaleString()}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <span className={`font-semibold text-xs ${savedGas > 0n ? 'text-green-700' : 'text-gray-500'}`}>
+                    <span className={`font-mono tabular-nums text-xs font-medium ${savedGas > 0n ? 'text-emerald-400' : 'text-white/30'}`}>
                       {pct}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <span className="font-mono text-xs text-gray-800">
+                    <span className="font-mono tabular-nums text-xs text-white/60">
                       {formatMNT(record.mntPer1000Calls)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <span className="text-xs text-gray-600">{daLayerLabel(record.daLayers)}</span>
+                    <span className="text-xs text-white/40">{daLayerLabel(record.daLayers)}</span>
                   </td>
                   <td className="px-4 py-3 text-center">
                     <div className="flex items-center justify-center gap-2">
@@ -115,7 +158,7 @@ export function GasDeltaTable({ records, totalSavedMNT, loading }: GasDeltaTable
                           href={EXPLORER_TX_URL(record.originalTxHash)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs text-mantle-600 hover:text-mantle-800 font-mono underline"
+                          className="text-xs text-white/40 hover:text-white/70 font-mono underline transition-colors"
                         >
                           before
                         </a>
@@ -125,13 +168,13 @@ export function GasDeltaTable({ records, totalSavedMNT, loading }: GasDeltaTable
                           href={EXPLORER_TX_URL(record.optimizedTxHash)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs text-mantle-600 hover:text-mantle-800 font-mono underline"
+                          className="text-xs text-white/40 hover:text-white/70 font-mono underline transition-colors"
                         >
                           after
                         </a>
                       )}
                       {!hasBefore && !hasAfter && (
-                        <span className="text-xs text-gray-400">—</span>
+                        <span className="text-xs text-white/20">-</span>
                       )}
                     </div>
                   </td>

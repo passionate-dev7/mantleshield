@@ -33,7 +33,7 @@ function getOpenRouterClient(): OpenAI {
 }
 
 function getModel(): string {
-  return process.env.OPENROUTER_MODEL ?? 'anthropic/claude-sonnet-4';
+  return process.env.OPENROUTER_MODEL ?? 'meta-llama/llama-3.3-70b-instruct:free';
 }
 
 // ---------------------------------------------------------------------------

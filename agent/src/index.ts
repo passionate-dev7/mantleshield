@@ -29,7 +29,7 @@ function validateEnv(): void {
     IDENTITY_REGISTRY_ADDR: 'ERC-8004 IdentityRegistry address',
     REPUTATION_REGISTRY_ADDR: 'ERC-8004 ReputationRegistry address',
     AGENT_ID: 'ERC-8004 agentId after registration',
-    OPENROUTER_MODEL: 'OpenRouter model ID (default: anthropic/claude-sonnet-4)',
+    OPENROUTER_MODEL: 'OpenRouter model ID (default: meta-llama/llama-3.3-70b-instruct:free)',
     CHAIN_ID: 'Chain ID (default: 5003 for Mantle Sepolia)',
   };
 

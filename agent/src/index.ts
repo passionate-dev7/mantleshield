@@ -29,7 +29,7 @@ function validateEnv(): void {
     IDENTITY_REGISTRY_ADDR: 'ERC-8004 IdentityRegistry address',
     REPUTATION_REGISTRY_ADDR: 'ERC-8004 ReputationRegistry address',
     AGENT_ID: 'ERC-8004 agentId after registration',
-    OPENROUTER_MODEL: 'OpenRouter model ID (default: meta-llama/llama-3.3-70b-instruct:free)',
+    OPENROUTER_MODEL: 'OpenRouter model ID (default: openai/gpt-4o-mini)',
     CHAIN_ID: 'Chain ID (default: 5003 for Mantle Sepolia)',
   };
 

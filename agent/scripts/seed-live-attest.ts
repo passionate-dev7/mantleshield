@@ -37,7 +37,7 @@ if (!process.env.PINATA_JWT && process.env.IPFS_PINNING_JWT) {
 if (process.env.OPENROUTER_TEST_MODEL) {
   process.env.OPENROUTER_MODEL = process.env.OPENROUTER_TEST_MODEL;
 } else if (!process.env.OPENROUTER_MODEL || process.env.OPENROUTER_MODEL.includes('claude')) {
-  process.env.OPENROUTER_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+  process.env.OPENROUTER_MODEL = 'openai/gpt-4o-mini';
 }
 
 const { signAuditDigest } = await import('../src/eip712.js');

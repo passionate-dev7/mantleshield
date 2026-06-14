@@ -1,0 +1,17 @@
+{
+  "chainId": 5003,
+  "RedTeamArena": "0x3f94e24d3410e867C327a40194363166b0d68A42",
+  "VulnerableVault": "0x3775050Ec1c671105905c0D46ba12873e7eBa6D8",
+  "SafeVault": "0x397eb00cDeE87D8579Ea32b7c25F7Ee8A08e1333",
+  "IdentityRegistry": "0x880639241566931bEfD47195bD39678Fa1055c22",
+  "ReputationRegistry": "0x0902B4406DD784bD84DF02d1Bed9e66c90F7931D",
+  "AuditAttestation": "0xecc2d9Fe4fF73b5e0cE92659d5d825E7537D6a51",
+  "verifier": "0xA1DE6f035858A91aa0c8581FF1f01163a104655F",
+  "minStake": 10000000000000000,
+  "deployedBlock": 39933804,
+  "confirmedExploitBountyId": 2,
+  "confirmedExploitTx": "0x875c44850d2f2add29b04ad7e00df8cf6856b79370220b13c060ca3870692ec4",
+  "confirmedExploitGasUsed": 123235,
+  "confirmedExploitForkBlock": 39933965,
+  "deployedAt": 1781412523
+}

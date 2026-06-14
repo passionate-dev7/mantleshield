@@ -18,6 +18,7 @@ import {
   EXPLORER_ADDR_URL,
 } from '../../lib/contracts';
 import { truncateHash, truncateAddress, formatMNT, formatTimestamp } from '../../lib/utils';
+import { ExploitShowcase } from '../../components/ExploitShowcase';
 
 function statusBadge(status: number) {
   const label = RED_TEAM_STATUS_LABELS[status] ?? 'Unknown';
@@ -41,6 +42,10 @@ function statusBadge(status: number) {
     );
   return <span className="px-2 py-0.5 rounded text-xs text-gray-500 bg-gray-50 border border-gray-200">{label}</span>;
 }
+
+// The on-chain confirmed exploit attestation tx — minted when the fork runner called
+// confirmExploit() after reproducing the reentrancy drain at block 39933965.
+const CONFIRMED_EXPLOIT_TX = '0x875c44850d2f2add29b04ad7e00df8cf6856b79370220b13c060ca3870692ec4' as const;
 
 export default function RedTeamPage() {
   const [bounties, setBounties] = useState<RedTeamBounty[]>([]);
@@ -126,6 +131,23 @@ export default function RedTeamPage() {
           <p className="text-xs text-gray-500 mt-0.5">in slashed pool</p>
         </div>
       </div>
+
+      {/* Exploit Showcase — shown when a confirmed exploit exists on chain */}
+      {!loading && !error && bounties.some((b) => b.status === 2) && (() => {
+        const confirmedBounty = bounties.find((b) => b.status === 2)!;
+        return (
+          <ExploitShowcase
+            bountyId={confirmedBounty.bountyId}
+            forkBlock={confirmedBounty.forkBlock}
+            gasUsedExploit={confirmedBounty.gasUsedExploit}
+            safePathReverted={confirmedBounty.safePathReverted}
+            forkRunHash={confirmedBounty.forkRunHash}
+            verdictTxHash={CONFIRMED_EXPLOIT_TX}
+            verdictTimestamp={confirmedBounty.verdictTimestamp}
+            claimedGas={confirmedBounty.claimedGas}
+          />
+        );
+      })()}
 
       {/* Targets */}
       <div className="border border-gray-200 rounded-lg bg-white p-4 text-sm">

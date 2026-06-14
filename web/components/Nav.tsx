@@ -8,6 +8,7 @@ import { cn } from '../lib/utils';
 const links = [
   { href: '/', label: 'Audit' },
   { href: '/explorer', label: 'Explorer' },
+  { href: '/redteam', label: 'Red-Team' },
   { href: '/agent', label: 'Agent' },
 ];
 

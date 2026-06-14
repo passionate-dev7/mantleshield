@@ -19,6 +19,26 @@ export const isAuditContractDeployed =
 export const isGasContractDeployed =
   GAS_ATTESTATION_ADDRESS !== ZERO_ADDRESS;
 
+// RedTeamArena — the adversarial red-team swarm. Sub-agents stake MNT + a signed exploit
+// claim; an attestation is minted only when the fork-exploit runner reproduces the exploit
+// on a live Mantle fork and measures the gas on the same block. False positives are slashed.
+export const RED_TEAM_ARENA_ADDRESS =
+  (process.env.NEXT_PUBLIC_RED_TEAM_ARENA_ADDR as `0x${string}` | undefined) ??
+  ZERO_ADDRESS;
+
+export const isRedTeamArenaDeployed =
+  RED_TEAM_ARENA_ADDRESS !== ZERO_ADDRESS;
+
+// The live VulnerableVault the red-team swarm attacks on a fork of Mantle Sepolia, plus
+// its non-vulnerable SafeVault reference used to prove false positives.
+export const VULNERABLE_VAULT_ADDRESS =
+  (process.env.NEXT_PUBLIC_VULNERABLE_VAULT_ADDR as `0x${string}` | undefined) ??
+  ZERO_ADDRESS;
+
+export const SAFE_VAULT_ADDRESS =
+  (process.env.NEXT_PUBLIC_SAFE_VAULT_ADDR as `0x${string}` | undefined) ??
+  ZERO_ADDRESS;
+
 // ERC-8004 registries on Mantle Sepolia 5003.
 // The canonical 0x8004… registries do NOT exist on Sepolia (cast code -> 0x), so
 // MantleShield deploys its OWN conforming registries and points env at THOSE addresses.

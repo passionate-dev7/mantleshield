@@ -227,6 +227,63 @@ program
   });
 
 // ---------------------------------------------------------------------------
+// redteam command — run the adversarial fork-exploit swarm against a live target
+// ---------------------------------------------------------------------------
+
+program
+  .command('redteam')
+  .description('Run a red-team fork-exploit cycle: stake, fork Mantle, run the PoC, post the verdict on chain')
+  .requiredOption('--target <address>', 'Live VulnerableVault address to attack on a Mantle fork')
+  .option('--audit-id <id>', 'Parent AuditAttestation audit id', '1')
+  .option('--agent-id <id>', 'ERC-8004 sub-agent id', '1')
+  .option('--claimed-gas <n>', 'Gas the sub-agent claims the exploit consumes', '130000')
+  .option('--stake <wei>', 'Native MNT stake in wei (>= arena minStake)', '10000000000000000')
+  .option('--poc <path>', 'PoC test path (relative to contracts/)', 'test/fork/ReentrancyExploit.fork.sol')
+  .action(async (opts: {
+    target: string;
+    auditId: string;
+    agentId: string;
+    claimedGas: string;
+    stake: string;
+    poc: string;
+  }) => {
+    const { runRedTeamCycle, pocLeafFromContent } = await import('./redteam.js');
+    const { keccak256, toBytes } = await import('viem');
+    const fs = await import('node:fs/promises');
+    const pathMod = await import('node:path');
+
+    const pocAbs = pathMod.resolve(process.cwd(), '../contracts', opts.poc);
+    let pocContent = '';
+    try {
+      pocContent = await fs.readFile(pocAbs, 'utf8');
+    } catch {
+      // PoC file may be resolved relative to the contracts dir in CI; fall back to a
+      // deterministic leaf from the path so the claim still binds a stable value.
+      pocContent = opts.poc;
+    }
+
+    const result = await runRedTeamCycle({
+      auditId: BigInt(opts.auditId),
+      agentId: BigInt(opts.agentId),
+      targetVault: opts.target as `0x${string}`,
+      targetHash: keccak256(toBytes(opts.target.toLowerCase())),
+      pocLeaf: pocLeafFromContent(pocContent),
+      claimedGas: BigInt(opts.claimedGas),
+      nonce: BigInt(Math.floor(Date.now() / 1000)),
+      stakeWei: BigInt(opts.stake),
+      pocPath: opts.poc,
+    });
+
+    console.log(`\nRed-team cycle: ${result.outcome.toUpperCase()}`);
+    console.log(`  bounty #${result.bountyId}`);
+    console.log(`  stake tx:   https://sepolia.mantlescan.xyz/tx/${result.stakeTxHash}`);
+    console.log(`  verdict tx: https://sepolia.mantlescan.xyz/tx/${result.verdictTxHash}`);
+    console.log(`  fork block: ${result.verdict.forkBlock}`);
+    console.log(`  measured exploit gas: ${result.verdict.gasUsedExploit}`);
+    console.log(`  stolen on fork (wei): ${result.verdict.stolenWei}`);
+  });
+
+// ---------------------------------------------------------------------------
 // Formatting helpers
 // ---------------------------------------------------------------------------
 

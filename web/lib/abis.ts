@@ -307,3 +307,107 @@ export const REPUTATION_REGISTRY_ABI = [
     anonymous: false,
   },
 ] as const;
+
+// ── RedTeamArena ───────────────────────────────────────────────────────────────
+// Typed as const so functionName literals are validated at compile time (no `as Abi`).
+export const RED_TEAM_ARENA_ABI = [
+  {
+    type: 'function',
+    name: 'bountyCount',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'slashedPool',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'minStake',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'getBounty',
+    inputs: [{ name: 'bountyId', type: 'uint256' }],
+    outputs: [
+      {
+        name: '',
+        type: 'tuple',
+        components: [
+          { name: 'auditId', type: 'uint256' },
+          { name: 'targetHash', type: 'bytes32' },
+          { name: 'pocLeaf', type: 'bytes32' },
+          { name: 'agentId', type: 'uint256' },
+          { name: 'redTeamer', type: 'address' },
+          { name: 'stake', type: 'uint256' },
+          { name: 'claimedGas', type: 'uint256' },
+          { name: 'nonce', type: 'uint256' },
+          { name: 'status', type: 'uint8' },
+          { name: 'forkBlock', type: 'uint256' },
+          { name: 'gasUsedExploit', type: 'uint256' },
+          { name: 'safePathReverted', type: 'bool' },
+          { name: 'forkRunHash', type: 'bytes32' },
+          { name: 'verifier', type: 'address' },
+          { name: 'verdictTimestamp', type: 'uint256' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'getAuditExploits',
+    inputs: [{ name: 'auditId', type: 'uint256' }],
+    outputs: [{ name: '', type: 'uint256[]' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'event',
+    name: 'ExploitStaked',
+    inputs: [
+      { name: 'bountyId', type: 'uint256', indexed: true },
+      { name: 'auditId', type: 'uint256', indexed: true },
+      { name: 'agentId', type: 'uint256', indexed: true },
+      { name: 'redTeamer', type: 'address', indexed: false },
+      { name: 'pocLeaf', type: 'bytes32', indexed: false },
+      { name: 'stake', type: 'uint256', indexed: false },
+      { name: 'claimedGas', type: 'uint256', indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
+    name: 'ExploitConfirmed',
+    inputs: [
+      { name: 'bountyId', type: 'uint256', indexed: true },
+      { name: 'auditId', type: 'uint256', indexed: true },
+      { name: 'agentId', type: 'uint256', indexed: true },
+      { name: 'forkBlock', type: 'uint256', indexed: false },
+      { name: 'gasUsedExploit', type: 'uint256', indexed: false },
+      { name: 'safePathReverted', type: 'bool', indexed: false },
+      { name: 'forkRunHash', type: 'bytes32', indexed: false },
+      { name: 'verifier', type: 'address', indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
+    name: 'ExploitFalsePositive',
+    inputs: [
+      { name: 'bountyId', type: 'uint256', indexed: true },
+      { name: 'auditId', type: 'uint256', indexed: true },
+      { name: 'agentId', type: 'uint256', indexed: true },
+      { name: 'slashedStake', type: 'uint256', indexed: false },
+      { name: 'forkRunHash', type: 'bytes32', indexed: false },
+      { name: 'verifier', type: 'address', indexed: false },
+    ],
+    anonymous: false,
+  },
+] as const;

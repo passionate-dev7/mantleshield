@@ -1,19 +1,29 @@
 // All chain reads go through this module. No direct viem calls from components.
 // Every getLogs is bounded. Receipts use retryGetReceipt.
 
-import { getPublicClient, boundedGetLogs, DEPLOY_BLOCK_NUMBER } from './viem-client';
-import { AUDIT_ATTESTATION_ABI, GAS_ATTESTATION_ABI, IDENTITY_REGISTRY_ABI, REPUTATION_REGISTRY_ABI } from './abis';
+import { getPublicClient, boundedGetLogs, DEPLOY_BLOCK_NUMBER, RED_TEAM_DEPLOY_BLOCK_NUMBER } from './viem-client';
+import { AUDIT_ATTESTATION_ABI, GAS_ATTESTATION_ABI, IDENTITY_REGISTRY_ABI, REPUTATION_REGISTRY_ABI, RED_TEAM_ARENA_ABI } from './abis';
 import {
   AUDIT_ATTESTATION_ADDRESS,
   GAS_ATTESTATION_ADDRESS,
   IDENTITY_REGISTRY_ADDRESS,
   REPUTATION_REGISTRY_ADDRESS,
+  RED_TEAM_ARENA_ADDRESS,
   isAuditContractDeployed,
   isGasContractDeployed,
   isIdentityRegistryDeployed,
   isReputationRegistryDeployed,
+  isRedTeamArenaDeployed,
 } from './contracts';
-import type { AuditRecord, SignedFinding, GasRecord, AttestedEvent, RepFeedbackEvent } from './types';
+import type {
+  AuditRecord,
+  SignedFinding,
+  GasRecord,
+  AttestedEvent,
+  RepFeedbackEvent,
+  RedTeamBounty,
+  RedTeamEvent,
+} from './types';
 
 // ── Audit Attestation reads ───────────────────────────────────────────────────
 
@@ -333,4 +343,178 @@ export async function fetchRepFeedbackEvents(agentId: bigint, limit = 30): Promi
   } catch {
     return [];
   }
+}
+
+// ── RedTeamArena reads ─────────────────────────────────────────────────────────
+
+export async function fetchRedTeamBountyCount(): Promise<bigint> {
+  if (!isRedTeamArenaDeployed) return 0n;
+  const client = getPublicClient();
+  return client.readContract({
+    address: RED_TEAM_ARENA_ADDRESS,
+    abi: RED_TEAM_ARENA_ABI,
+    functionName: 'bountyCount',
+  });
+}
+
+export async function fetchRedTeamSlashedPool(): Promise<bigint> {
+  if (!isRedTeamArenaDeployed) return 0n;
+  const client = getPublicClient();
+  return client.readContract({
+    address: RED_TEAM_ARENA_ADDRESS,
+    abi: RED_TEAM_ARENA_ABI,
+    functionName: 'slashedPool',
+  });
+}
+
+export async function fetchRedTeamMinStake(): Promise<bigint> {
+  if (!isRedTeamArenaDeployed) return 0n;
+  const client = getPublicClient();
+  return client.readContract({
+    address: RED_TEAM_ARENA_ADDRESS,
+    abi: RED_TEAM_ARENA_ABI,
+    functionName: 'minStake',
+  });
+}
+
+export async function fetchRedTeamBounty(bountyId: bigint): Promise<RedTeamBounty> {
+  if (!isRedTeamArenaDeployed) {
+    throw new Error('RedTeamArena is not deployed. Set NEXT_PUBLIC_RED_TEAM_ARENA_ADDR.');
+  }
+  const client = getPublicClient();
+  const raw = (await client.readContract({
+    address: RED_TEAM_ARENA_ADDRESS,
+    abi: RED_TEAM_ARENA_ABI,
+    functionName: 'getBounty',
+    args: [bountyId],
+  })) as Omit<RedTeamBounty, 'bountyId'>;
+  return { bountyId, ...raw };
+}
+
+/** Fetch every bounty 1..bountyCount, newest first. Bounded by the on-chain count. */
+export async function fetchAllRedTeamBounties(): Promise<RedTeamBounty[]> {
+  const count = await fetchRedTeamBountyCount();
+  if (count === 0n) return [];
+  const ids: bigint[] = [];
+  for (let i = count; i >= 1n; i -= 1n) ids.push(i);
+  const bounties = await Promise.all(ids.map((id) => fetchRedTeamBounty(id)));
+  return bounties;
+}
+
+export async function fetchRedTeamAuditExploits(auditId: bigint): Promise<readonly bigint[]> {
+  if (!isRedTeamArenaDeployed) return [];
+  const client = getPublicClient();
+  return client.readContract({
+    address: RED_TEAM_ARENA_ADDRESS,
+    abi: RED_TEAM_ARENA_ABI,
+    functionName: 'getAuditExploits',
+    args: [auditId],
+  });
+}
+
+/**
+ * Fetch the red-team event feed (staked / confirmed / false-positive), newest first.
+ * Bounded getLogs from the RedTeamArena deploy block.
+ */
+export async function fetchRedTeamEvents(limit = 40): Promise<RedTeamEvent[]> {
+  if (!isRedTeamArenaDeployed) return [];
+  const from = RED_TEAM_DEPLOY_BLOCK_NUMBER > 0n ? RED_TEAM_DEPLOY_BLOCK_NUMBER : undefined;
+
+  const stakedAbi = {
+    type: 'event',
+    name: 'ExploitStaked',
+    inputs: [
+      { name: 'bountyId', type: 'uint256', indexed: true },
+      { name: 'auditId', type: 'uint256', indexed: true },
+      { name: 'agentId', type: 'uint256', indexed: true },
+      { name: 'redTeamer', type: 'address', indexed: false },
+      { name: 'pocLeaf', type: 'bytes32', indexed: false },
+      { name: 'stake', type: 'uint256', indexed: false },
+      { name: 'claimedGas', type: 'uint256', indexed: false },
+    ],
+  } as const;
+
+  const confirmedAbi = {
+    type: 'event',
+    name: 'ExploitConfirmed',
+    inputs: [
+      { name: 'bountyId', type: 'uint256', indexed: true },
+      { name: 'auditId', type: 'uint256', indexed: true },
+      { name: 'agentId', type: 'uint256', indexed: true },
+      { name: 'forkBlock', type: 'uint256', indexed: false },
+      { name: 'gasUsedExploit', type: 'uint256', indexed: false },
+      { name: 'safePathReverted', type: 'bool', indexed: false },
+      { name: 'forkRunHash', type: 'bytes32', indexed: false },
+      { name: 'verifier', type: 'address', indexed: false },
+    ],
+  } as const;
+
+  const falsePositiveAbi = {
+    type: 'event',
+    name: 'ExploitFalsePositive',
+    inputs: [
+      { name: 'bountyId', type: 'uint256', indexed: true },
+      { name: 'auditId', type: 'uint256', indexed: true },
+      { name: 'agentId', type: 'uint256', indexed: true },
+      { name: 'slashedStake', type: 'uint256', indexed: false },
+      { name: 'forkRunHash', type: 'bytes32', indexed: false },
+      { name: 'verifier', type: 'address', indexed: false },
+    ],
+  } as const;
+
+  const [staked, confirmed, falsePos] = await Promise.all([
+    boundedGetLogs({ address: RED_TEAM_ARENA_ADDRESS, event: stakedAbi, fromBlock: from }),
+    boundedGetLogs({ address: RED_TEAM_ARENA_ADDRESS, event: confirmedAbi, fromBlock: from }),
+    boundedGetLogs({ address: RED_TEAM_ARENA_ADDRESS, event: falsePositiveAbi, fromBlock: from }),
+  ]);
+
+  const events: RedTeamEvent[] = [];
+
+  for (const log of staked) {
+    const a = log.args as { bountyId: bigint; auditId: bigint; agentId: bigint; stake: bigint; claimedGas: bigint };
+    events.push({
+      kind: 'staked',
+      bountyId: a.bountyId,
+      auditId: a.auditId,
+      agentId: a.agentId,
+      stake: a.stake,
+      claimedGas: a.claimedGas,
+      txHash: (log.transactionHash as `0x${string}` | null) ?? '0x',
+      blockNumber: (log.blockNumber as bigint | null) ?? 0n,
+    });
+  }
+  for (const log of confirmed) {
+    const a = log.args as {
+      bountyId: bigint; auditId: bigint; agentId: bigint;
+      forkBlock: bigint; gasUsedExploit: bigint; safePathReverted: boolean; forkRunHash: `0x${string}`;
+    };
+    events.push({
+      kind: 'confirmed',
+      bountyId: a.bountyId,
+      auditId: a.auditId,
+      agentId: a.agentId,
+      forkBlock: a.forkBlock,
+      gasUsedExploit: a.gasUsedExploit,
+      safePathReverted: a.safePathReverted,
+      forkRunHash: a.forkRunHash,
+      txHash: (log.transactionHash as `0x${string}` | null) ?? '0x',
+      blockNumber: (log.blockNumber as bigint | null) ?? 0n,
+    });
+  }
+  for (const log of falsePos) {
+    const a = log.args as { bountyId: bigint; auditId: bigint; agentId: bigint; slashedStake: bigint };
+    events.push({
+      kind: 'false-positive',
+      bountyId: a.bountyId,
+      auditId: a.auditId,
+      agentId: a.agentId,
+      slashedStake: a.slashedStake,
+      txHash: (log.transactionHash as `0x${string}` | null) ?? '0x',
+      blockNumber: (log.blockNumber as bigint | null) ?? 0n,
+    });
+  }
+
+  return events
+    .sort((x, y) => Number(y.blockNumber - x.blockNumber))
+    .slice(0, limit);
 }

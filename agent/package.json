@@ -10,8 +10,11 @@
     "serve": "node dist/index.js",
     "dev": "node --loader ts-node/esm src/index.ts",
     "type-check": "tsc --noEmit",
-    "test": "node --import tsx --test test/eip712-parity.test.ts",
-    "test:parity": "node --import tsx --test test/eip712-parity.test.ts"
+    "test": "node --import tsx --test test/eip712-parity.test.ts test/redteam-parity.test.ts",
+    "test:parity": "node --import tsx --test test/eip712-parity.test.ts",
+    "test:redteam": "node --import tsx --test test/redteam-parity.test.ts",
+    "seed:redteam": "node --import tsx scripts/seed-redteam.ts",
+    "redteam": "node --import tsx src/cli.ts redteam"
   },
   "bin": {
     "mantleshield": "./dist/cli.js"

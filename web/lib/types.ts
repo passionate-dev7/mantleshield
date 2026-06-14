@@ -98,6 +98,52 @@ export interface RepFeedbackEvent {
   blockNumber: bigint;
 }
 
+// ── RedTeamArena ───────────────────────────────────────────────────────────────
+
+export type RedTeamStatus = 'None' | 'Staked' | 'Confirmed' | 'FalsePositive';
+
+export const RED_TEAM_STATUS_LABELS: Record<number, RedTeamStatus> = {
+  0: 'None',
+  1: 'Staked',
+  2: 'Confirmed',
+  3: 'FalsePositive',
+};
+
+export interface RedTeamBounty {
+  bountyId: bigint;
+  auditId: bigint;
+  targetHash: `0x${string}`;
+  pocLeaf: `0x${string}`;
+  agentId: bigint;
+  redTeamer: `0x${string}`;
+  stake: bigint;
+  claimedGas: bigint;
+  nonce: bigint;
+  status: number; // 0 None, 1 Staked, 2 Confirmed, 3 FalsePositive
+  forkBlock: bigint;
+  gasUsedExploit: bigint;
+  safePathReverted: boolean;
+  forkRunHash: `0x${string}`;
+  verifier: `0x${string}`;
+  verdictTimestamp: bigint;
+}
+
+export interface RedTeamEvent {
+  kind: 'staked' | 'confirmed' | 'false-positive';
+  bountyId: bigint;
+  auditId: bigint;
+  agentId: bigint;
+  forkBlock?: bigint;
+  gasUsedExploit?: bigint;
+  safePathReverted?: boolean;
+  forkRunHash?: `0x${string}`;
+  slashedStake?: bigint;
+  claimedGas?: bigint;
+  stake?: bigint;
+  txHash: `0x${string}`;
+  blockNumber: bigint;
+}
+
 // Off-chain report structure fetched from IPFS findingsURI
 export interface IpfsReport {
   auditId?: string;

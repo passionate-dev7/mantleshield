@@ -11,6 +11,12 @@ export const DEPLOY_BLOCK_NUMBER = BigInt(
   process.env.NEXT_PUBLIC_DEPLOY_BLOCK_NUMBER ?? '0',
 );
 
+// RedTeamArena deploy block — bounds red-team event scans so the client never scans from
+// genesis. Set NEXT_PUBLIC_RED_TEAM_DEPLOY_BLOCK_NUMBER after deploying RedTeamArena.
+export const RED_TEAM_DEPLOY_BLOCK_NUMBER = BigInt(
+  process.env.NEXT_PUBLIC_RED_TEAM_DEPLOY_BLOCK_NUMBER ?? '0',
+);
+
 // Max blocks per getLogs page — keeps RPC requests bounded on Mantle Sepolia.
 export const LOG_PAGE_SIZE = BigInt(1000);
 export const MAX_LOG_PAGES = 10; // never scan more than 10k blocks from client

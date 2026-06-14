@@ -12,11 +12,19 @@ evm_version = "cancun"
 via_ir = true
 # Exclude mock contracts from production build coverage
 exclude = ["src/test/**"]
+# Fork-exploit PoCs require a live TARGET_VAULT + an --fork-url; they are run explicitly
+# by the red-team runner (forge test --match-path), not in the default unit suite.
+no_match_path = "test/fork/**"
 # Allow the deploy script to write the deployment-address artifact.
 fs_permissions = [{ access = "read-write", path = "./deployments" }]
 
 [profile.test]
 optimizer = false
+
+# The red-team fork runner uses this profile (FOUNDRY_PROFILE=fork) so the fork PoCs,
+# which the default profile excludes, are runnable on demand against a live target.
+[profile.fork]
+no_match_path = "test/__never_match__/**"
 
 [rpc_endpoints]
 mantle_sepolia = "${MANTLE_RPC_URL}"
